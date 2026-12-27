@@ -1,104 +1,100 @@
-# VisitDesk · Voice AI for appliance repair
+# VisitDesk
 
-**V. Hemanth Kumar | Shramii AI/ML internship**
+A bilingual voice agent for scheduling appliance repairs. Built by V. Hemanth Kumar for the Shramii AI/ML internship.
 
-[Download standalone 3D replay](https://github.com/hemanthkumar1012/ai-ml-project-internship/raw/refs/heads/main/VisitDesk.html) · [Three-minute demo](demo.mp4) · [Integration design](integration.pdf) · [Test results](results.md) · [Interview guide](EXPLAIN.md)
+[Watch the 3-minute demo](demo.mp4) · [Download the interactive replay](https://github.com/hemanthkumar1012/ai-ml-project-internship/raw/refs/heads/main/VisitDesk.html) · [Read the test results](results.md)
 
-![VisitDesk service district](overview.png)
+VisitDesk calls ten mock customers to confirm tomorrow’s visits. Three technicians share the schedule, and four customers are waiting for an opening. If someone cancels, the first customer in line gets the slot. If the answer is unclear, the agent keeps the reservation and asks a person to review it.
 
-The service confirms ten mock visits for tomorrow in India. Three technicians cover four time windows. Four waiting customers are assumed to accept any opening in queue order. Every call is simulated. No phone numbers or telephony accounts are used.
+![VisitDesk dispatch dashboard with ten homes and a selected repair request](docs/overview.png)
 
-Download VisitDesk.html and open it in a browser to explore the saved calls. For editable calls, speech and working review controls, start the application below.
+## Try it in a minute
 
-## Start locally
+Download `VisitDesk.html` and open it in your browser. The replay contains saved calls and needs no installation.
 
-Use Python 3.12, Node 22.12 or later, npm and Docker Compose v2. From a clean checkout create a virtual environment with `python -m venv .venv` and activate it with `.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/activate` in a POSIX shell. Copy .env.example to .env. The default model runs without credentials.
+- **V03** changes their mind after confirming. See who gets the released slot.
+- **V05** requests a full time slot. The agent offers an alternative and keeps the original booking.
+- **V09** confirms in Hindi. Inspect the extracted problem, landmark and visit time.
+
+For editable calls, browser speech and review actions, run the app locally. All data is synthetic. The app never dials a real phone number.
+
+## Run locally
+
+Use Python 3.12, Node.js 22.12 or later, npm and Docker Compose v2. Run these commands from the repository root.
+
+**1. Create and activate a virtual environment.**
+
+```sh
+python -m venv .venv
+```
+
+| Shell | Activation command |
+|---|---|
+| Windows PowerShell | `.\.venv\Scripts\Activate.ps1` |
+| macOS or Linux | `source .venv/bin/activate` |
+
+**2. Install dependencies and start the databases.** The default model works without API keys.
 
 ```sh
 python -m pip install -r requirements.txt
-docker compose -p visitdeskcheck up -d --wait
 npm --prefix frontend ci
 npm --prefix frontend run build
-python demo.py
-python -m uvicorn server:app --host 127.0.0.1 --port 8765
+docker compose -p visitdeskcheck up -d --wait
 ```
 
-Open [the dashboard](http://127.0.0.1:8765) or [FastAPI documentation](http://127.0.0.1:8765/docs). Stop the application with Ctrl+C and the databases with `docker compose -p visitdeskcheck down`. Use a dedicated development PostgreSQL database and MongoDB instance. The credentials and loopback ports in compose.yaml are for local mock data only. Never expose this unauthenticated demo to the internet.
+**3. Load the demo and start FastAPI.** The demo resets the mock records in both databases. Use the supplied local services or dedicated test databases.
 
-**Reset policy.** demo.py, traces.py and the database tests replace the fixtures in PostgreSQL schema repair_demo and the mock documents in MongoDB repair_demo.calls. LangGraph stores its own checkpoints in PostgreSQL. Each call uses a new UUID. Run reset tools one at a time with the server stopped. To begin with ten untouched appointments, run `python -c "from storage import setup; setup(True)"` instead of demo.py. Rerun the simulation after the calendar date changes.
+```sh
+python -m scripts.demo
+python -m uvicorn backend.server:app --host 127.0.0.1 --port 8765
+```
 
-## Try it
+Open [VisitDesk](http://127.0.0.1:8765) or the [API explorer](http://127.0.0.1:8765/docs). Stop the server with Ctrl+C. Run `docker compose -p visitdeskcheck down` to stop the databases.
 
-1. Drag the neighborhood, select V06 and inspect the urgent transcript. Decorative vehicles do not indicate dispatch authorization. If WebGL is unavailable, use the visit list.
-2. In Call simulator, pick a visit and press 1, 2 or 3. An invalid key or silence exposes a retry selector. The default repeats the first response. One HTTP request simulates up to two attempts.
-3. Choose Hindi or English, turn on spoken prompts and select Speak reply. Check the transcription before submitting. Use synthetic phrases only. Browser recognition can use an external service. Microphone permission, installed voices and browser support vary. Typed input always works. Try “फ्रिज खराब है, मंदिर के पास, दोपहर 2 बजे” or “AC noisy, near Metro, 4 pm”.
-4. A call writes to both stores. Reviews shows active LangGraph interrupts. Choose a resolution to resume that exact thread. This records the operator's disposition. It does not authorize unsafe dispatch or choose a new appointment. An opt-out stays active.
-5. Evidence contains the SQL, MongoDB example, policies, [ten JSONL pairs](samples.jsonl) and report. [Saved results](results.json) represent a reset run. Further live calls change only the local database views.
-
-## Graph
+## How a call works
 
 ```mermaid
 flowchart TD
-  A[Mock visit] --> B[Calling agent checks suppression]
-  B -->|blocked| D[Decision agent]
-  B -->|invalid or silence, retry once| B
-  B -->|cancel or retries exhausted| D
-  B -->|confirm or change| C[Detail agent]
-  C -->|eight validated fields| D
-  D -->|question| R[Retrieve FAQ and price policy]
-  R -->|approved answer or unknown| P[Persist decision]
-  D -->|reserve, hold or release| P
-  P --> SQL[(PostgreSQL)]
-  P --> M[(MongoDB)]
-  P -->|needs review| H[Checkpoint and interrupt]
-  H -->|operator resumes| U[Save resolution]
-  P -->|complete| E[End]
-  U --> E
+  A[Calling agent] -->|Wrong key or silence, retry once| A
+  A -->|Confirm or reschedule| B[Detail agent]
+  A -->|Cancel, blocked or retries exhausted| C[Decision agent]
+  B -->|Validated fields| C
+  C -->|Question| D[Search FAQ and prices]
+  D --> E[Record outcome]
+  C -->|Book, release or hold| E
+  E --> F[(PostgreSQL)]
+  E --> G[(MongoDB)]
+  E -->|Needs a person| H[Pause for review]
+  H -->|Resume the same thread| I[Record resolution]
 ```
 
-## Models and retrieval
+**PostgreSQL** stores customers, technicians, visits, the waiting list, attempts, decisions and reservations. A transaction moves a booking and fills its old slot together. A unique key prevents two visits from taking the same technician and time. [Schema](backend/sql/schema.sql) · [Schedule query](backend/sql/schedule.sql)
 
-LangChain builds the prompt and parses the output into the strict Details schema. VISIT_MODEL=local runs a small character n-gram Naive Bayes intent model with rules for fields, ambiguity, retractions, safety and consent. The certainty values are heuristic, not calibrated probabilities. Use comma-separated fields for the most reliable extraction. The ten JSONL records illustrate future fine-tuning. They do not represent a held-out accuracy study.
+**MongoDB** keeps the transcript, extracted fields, decision and resolution in one document. The document ID matches the graph thread ID, so a reviewer can follow the entire call. [Example document](evidence/mongo.json)
 
-For optional chat inference set VISIT_MODEL to a model identifier, OPENAI_API_KEY and optionally OPENAI_BASE_URL in .env. Restart the process. A LangChain ChatOpenAI call then returns JSON through the same parser. Invalid responses fall back locally. A hosted endpoint may charge for calls. The test suite uses local mode. An optional local Qwen2.5 0.5B trial extracted fields but incorrectly flagged a routine fault as urgent. Evaluate a hosted model independently before relying on it.
+## Verify the submission
 
-The [FAQ](faq.json) is a small bilingual retrieval corpus. TF-IDF and cosine similarity rank individual question variants. The top match must pass a minimum score, topic check and vocabulary check. For example, “weekend” asks for more than the hours policy covers. The graph sends that question to a person. This conservative rule can also escalate a valid question with unfamiliar wording. LangChain formats an extractive reply with a policy ID. No total repair price is inferred from the inspection fee.
+| Material | Link |
+|---|---|
+| All eight required scenarios and two controls | [Results](results.md) · [Saved run](evidence/results.json) |
+| LangSmith traces | [Hindi confirmation](https://aws.smith.langchain.com/public/1376f7a7-63a6-4b6a-83b1-deb3156a70ce/r) · [Rejected double booking](https://aws.smith.langchain.com/public/774c45c4-d438-4340-94d3-7ba852660cfd/r) |
+| Platform integration | [One-page design](integration.pdf) |
+| Training data | [Ten bilingual JSONL examples](samples.jsonl) |
+| Walkthrough | [Demo script](docs/demo-script.md) · [Code guide and 20 review questions](docs/EXPLAIN.md) |
 
-Try “My fridge is not cooling. I live by City Mall. Please come at 11 am.” or “फ्रिज खराब है मंदिर के पास कल सुबह 9 बजे आना”. The local parser recognizes common landmark markers, spoken hours and Hindi numerals written as words. An ambiguous time or missing landmark leaves the reservation in place.
+With the local databases running and the API stopped, run `python -m unittest -v`. The suite resets the mock records. Run `python -m scripts.demo` afterward to restore the example schedule.
 
-## Storage and concurrency
+The suite includes 53 written conversation checks. Browser speech depends on microphone access and installed voices. Testing verified typed input and simulated speech events. Real microphone accuracy and Hindi playback remain unverified.
 
-PostgreSQL owns customer suppression flags, visit status, technicians, queue positions, individual responses, decisions and the final schedule. Foreign keys link these records. Structured columns and transactions protect the reservation rules. A primary key on technician, day and slot and a second unique constraint on day and visit prevent collisions. The writer serializes schedule changes with a table lock, checks capacity and moves the old row only when a target exists. Filling a vacancy happens in the same transaction. This conservative lock suits the small scenario. At larger scale use a slot inventory with row locks.
+## Project layout
 
-Use `SET search_path TO repair_demo` before the [schedule query](schedule.sql). See the [schema](schema.sql). The two-connection test races for one remaining place. A separate test deliberately violates the primary key.
+| Folder | Contents |
+|---|---|
+| [backend](backend/) | FastAPI, LangGraph, language extraction, FAQ retrieval and storage |
+| [frontend](frontend/) | React dashboard, phone simulator and 3D map |
+| [scripts](scripts/) | Demo data, offline replay and trace capture |
+| [tests](tests/) | Conversation, API and scheduling tests |
+| [evidence](evidence/) | Saved calls, database examples and trace links |
+| [docs](docs/) | Walkthrough, implementation notes and setup options |
 
-MongoDB stores each variable-length transcript, optional extracted fields, decision, reason and resolution as one document. Its ID matches the PostgreSQL decision thread. See the [saved document](mongo.json).
-
-```js
-use repair_demo
-db.calls.find({human:true},{visit:1,reason:1,action:1,resolution:1})
-```
-
-PostgreSQL and MongoDB do not share a transaction. The [one-page integration plan](integration.pdf) proposes an outbox and reconciliation for partial failures. A real deployment also needs authentication, consent records, retention controls and live operator staffing.
-
-## Verification and tracing
-
-```sh
-python check_language.py
-python test_dispatch.py -v
-python demo.py
-python export_replay.py
-```
-
-Run the suite with VISIT_MODEL=local. The first command runs [53 conversation checks](conversation_cases.jsonl) through extraction and policy routing without writing bookings. These are developer-written regression examples used during the fixes, not a measure of real-world accuracy. The database suite resets both mock stores. demo.py restores the ten-call example and writes results.md, results.json, extra.json and mongo.json. The exporter bundles the current Vite build and saved results. Browser testing verified the typed flow and review controls. Headless Chrome denied actual microphone access. Browser speech depends on the user's device.
-
-- [Success · Hindi confirmation](https://aws.smith.langchain.com/public/1376f7a7-63a6-4b6a-83b1-deb3156a70ce/r)
-- [Failure · PostgreSQL duplicate booking](https://aws.smith.langchain.com/public/774c45c4-d438-4340-94d3-7ba852660cfd/r)
-
-The latest local verification passed **13 tests**, including the 53 conversational regression cases. In Chrome, a free-form landmark response confirmed the correct time, a refund question paused for review, and “Please never ring me again” disabled the next call. A synthetic audio test in headless Chrome produced no transcript during the observation window and reported no installed speech voices. Voice playback and recognition still require a compatible browser and device.
-
-To reproduce, set LANGSMITH_API_KEY and the appropriate LANGSMITH_ENDPOINT in .env, then run `python traces.py`. This explicitly publishes two synthetic traces. A second transaction tries to take Raj's occupied 14:00 slot. PostgreSQL raises SQLSTATE 23505 and rolls back. The script checks the error before sharing the trace. It writes links.json. Run demo.py and the exporter again afterward. Keep credentials out of Git.
-
-[Demo narration](demo-script.md) · [Implementation and 20 review questions](EXPLAIN.md) · [Three.js license](THREE-LICENSE.txt)
-
-AI coding assistance was used for development, testing and documentation. The demo uses synthetic narration, recorded console states and a live review action. Safety wording follows [Fire Kills electrical safety guidance](https://firekills.campaign.gov.uk/prevention/) and [Cambridgeshire Fire and Rescue Service](https://www.cambsfire.gov.uk/home-safety/specific-safety-advice/electrical-safety/).
+See the [developer guide](docs/development.md) for configuration, model limits, database queries and reproduction steps. AI tools assisted with coding and documentation. The video uses synthetic narration.

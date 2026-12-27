@@ -1,8 +1,10 @@
 """Exercise extraction plus the actual decision policy without writing any bookings."""
+
 import json
-from config import ROOT
-from agents import policy
-from extract import extract
+from pathlib import Path
+
+from backend.agents import policy
+from backend.extract import extract
 
 
 def evaluate(case):
@@ -22,15 +24,21 @@ def evaluate(case):
 
 
 def check():
-    cases = [json.loads(line) for line in (ROOT/"conversation_cases.jsonl").read_text(encoding="utf8").splitlines()]
+    cases = [
+        json.loads(line)
+        for line in Path(__file__)
+        .with_name("conversation_cases.jsonl")
+        .read_text(encoding="utf8")
+        .splitlines()
+    ]
     failures = []
     for case in cases:
         observed = evaluate(case)
         if observed != case["want"]:
-            failures.append((case["text"],case["want"],observed))
+            failures.append((case["text"], case["want"], observed))
     for mismatch in failures:
         print(mismatch)
-    print(f"{len(cases)-len(failures)}/{len(cases)} conversation checks passed")
+    print(f"{len(cases) - len(failures)}/{len(cases)} conversation checks passed")
     return not failures
 
 

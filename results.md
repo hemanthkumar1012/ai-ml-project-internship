@@ -18,4 +18,4 @@ Mock appointments for 2026-12-28 IST. Ten calls, twelve recorded attempts.
 All eight required cases and both controls passed.
 W1 and W2 took the released slots. W3 and W4 remain eligible.
 The MongoDB handoff query returned eight documents. V08 is suppressed.
-See results.json for persisted rows, attempts and transcripts.
+See [the saved run](evidence/results.json) for reservations, attempts and transcripts.
