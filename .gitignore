@@ -1,0 +1,7 @@
+__pycache__/
+*.env
+.env*
+.venv/
+preview.json
+trace-links.json
+*.mp4

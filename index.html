@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>VisitDesk · Dispatch console</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f4;color:#162f32;font:17px 'Segoe UI',sans-serif}
+header{background:#103739;color:white;display:flex;align-items:center;padding:20px 5%;gap:24px}
+strong{font-size:25px;margin-right:auto;letter-spacing:-1px}strong span{color:#acf0b5}
+button,input,select,textarea{font:inherit;border:1px solid #cddbd6;border-radius:8px;padding:10px;background:white;color:inherit}
+button{cursor:pointer;font-weight:600}button:hover{border-color:#128468}header button{background:transparent;border:none;color:#c7dad8}
+.active,#go{color:#103739;background:#acedd1}main{width:90%;max-width:1320px;margin:32px auto}
+h1{font-size:39px;letter-spacing:-1.4px;margin:5px 0 23px}h2{margin:0 0 18px;font-size:23px}
+small,label{font-weight:650;color:#47716e;font-size:14px;letter-spacing:1px;text-transform:uppercase}
+section{background:white;border:1px solid #dbe4de;border-radius:15px;padding:24px;min-width:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+table{border-collapse:collapse;width:100%;text-align:left}td,th{padding:10px;border-bottom:1px solid #e6ecea}th{font-size:14px;color:#567370}
+b{display:inline-block;color:#116656;background:#def5ea;padding:3px 11px;border-radius:6px;font-size:15px}
+.urgent,.opt_out{background:#ffe0d9;color:#993915}.review,.pending,.invalid{background:#fff1d3;color:#865900}
+pre{font:16px/1.35 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:#123a3d;color:#ddfaed;border-radius:12px;padding:19px;margin:12px 0}
+textarea,select,#go{width:100%;display:block;margin:8px 0 15px}p{line-height:1.5}
+#out p{font-size:21px}#out b{font-size:18px}#out{border-top:5px solid #27896e}
+@media(max-width:850px){.grid{grid-template-columns:1fr}header{flex-wrap:wrap;gap:4px}}
+</style>
+<header><strong><span>◈</span> VisitDesk</strong></header><main></main>
+<script>
+const $=s=>document.querySelector(s),main=$('main');
+const names=['Call log','Simulator','Schedule','PostgreSQL','MongoDB','Samples'];
+let d;
+const badge=x=>'<b class="'+x+'">'+x.replace('_',' ')+'</b>';
+const table=(heads,rows)=>'<table><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</table>';
+const panels=(a,b)=>'<div class=grid><section>'+a+'</section><section>'+b+'</section></div>';
+function show(n){
+ document.querySelectorAll('header button').forEach((e,i)=>e.className=i===n?'active':'');
+ let db=d.database;
+ main.innerHTML='<small>Repair operations &nbsp; / &nbsp; Mock data &nbsp; / &nbsp; '+d.day+'</small><h1>'+['10 calls · 6 human handoffs','Simulate a customer call','Dispatch reservations','Slot integrity','Human review queue','Bilingual extraction'][n]+'</h1>';
+ if(n===0)main.innerHTML+='<section style="padding:10px 20px">'+table(['Visit','Key','Outcome','Decision log'],d.calls.map(c=>[c.visit,c.key||'—',badge(c.action),c.reason]))+'</section>';
+ if(n===1){
+ main.innerHTML+=panels('<h2>Calling agent</h2><p>'+d.calls[0].transcript[0]+'</p><label>Scenario</label><select id=pick>'+d.calls.map((c,i)=>'<option value="'+i+'">'+c.visit+' · '+(c.text||c.action)+'</option>').join('')+'</select><label>Keypad</label><select id=key><option>1</option><option>2</option><option>3</option><option>7</option><option value="">No answer</option></select><label>Reply in Hindi or English</label><textarea rows=3></textarea><button id=go>Run graph →</button><small>Isolated call · No live dialling</small>','<h2>Decision agent</h2><div id=out></div>');
+ let pick=$('#pick');pick.onchange=()=>{let row=d.calls[pick.value];$('#key').value=row.key;$('textarea').value=row.text;$('#out').replaceChildren()};pick.value=8;pick.onchange();
+ $('#go').onclick=async()=>{let out=$('#out');out.textContent='Running…';let r=await fetch('/call',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({visit:d.calls[pick.value].visit,key:$('#key').value,text:$('textarea').value})}).then(x=>x.json());
+ out.innerHTML=badge(r.action||'error');for(let [tag,x] of [['p',r.reason],['small',r.human?'Human review':r.source||r.place||r.replacement],['pre',JSON.stringify(r.details,null,2)]])if(x){let el=document.createElement(tag);el.textContent=x;out.append(el)}};
+ }
+ if(n===2)main.innerHTML+=panels(table(['Tech','Start','Visit','State'],db.rows.map(([t,s,v,a])=>[t,s.slice(0,5),v,badge(a)])),'<h2>16:00 · Anu</h2><p>V10 cancelled. W1 was first in the queue and takes this reservation.</p><h2>Waiting list</h2>'+d.waiting.map(badge).join(' ')+'<p>Only confirmed visits are ready for dispatch. Assigned replacements need confirmation. Other reservations stay on hold.</p><h2>Collision test</h2>'+badge('blocked')+' '+db.duplicate);
+ if(n===3)main.innerHTML+=panels('<h2>Schema · six tables</h2><pre style="font-size:14px">'+d['schema.sql'].replaceAll('CREATE TABLE IF NOT EXISTS','CREATE TABLE')+'</pre>','<h2>Tomorrow by technician</h2><pre>'+d['schedule.sql']+'</pre><p>Ten rows returned. Each visit has at most one reservation per day.</p><h2>Duplicate insert · Anu at 09:00</h2><pre>'+db.duplicate+'</pre>');
+ if(n===4)main.innerHTML+=panels('<h2>Saved document · calls</h2><pre style="font-size:14px;line-height:1.13">'+JSON.stringify(db.document,null,2).replace(/,\n    /g,", ")+'</pre>','<h2>Find escalations in this run</h2><pre>db.calls.find('+JSON.stringify(db.query,null,2)+')</pre>'+db.queue.map(badge).join(' ')+'<p>Match the document ID to the PostgreSQL response ID to reconstruct the decision.</p>');
+ if(n===5)main.innerHTML+='<section>'+table(['Free text','Intent','Problem','Landmark','Time'],d['samples.jsonl'].trim().split('\n').map(l=>{let {input,output:o}=JSON.parse(l);return [input,badge(o.intent),o.problem||'—',o.landmark||'—',o.slot||'—']}))+'</section>';
+}
+fetch('/data').then(r=>r.json()).then(x=>{d=x;names.forEach((name,i)=>{let b=document.createElement('button');b.textContent=name;b.onclick=()=>show(i);$('header').append(b)});show(0)})
+</script></html>

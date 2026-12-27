@@ -1,0 +1,10 @@
+{"input":"फ्रिज खराब है, मंदिर के पास, दोपहर 2 बजे","output":{"intent":"visit","problem":"फ्रिज खराब है","landmark":"मंदिर","slot":"14:00"}}
+{"input":"Washer leaks, near Park, 11 am","output":{"intent":"visit","problem":"Washer leaks","landmark":"Park","slot":"11:00"}}
+{"input":"AC noisy, near Central Park, 9 am","output":{"intent":"visit","problem":"AC noisy","landmark":"Central Park","slot":"09:00"}}
+{"input":"Fan broken, near Metro, 4 pm","output":{"intent":"visit","problem":"Fan broken","landmark":"Metro","slot":"16:00"}}
+{"input":"घर पर नहीं हूं","output":{"intent":"away","problem":null,"landmark":null,"slot":null}}
+{"input":"दोबारा फोन मत करना","output":{"intent":"stop","problem":null,"landmark":null,"slot":null}}
+{"input":"जलने की गंध","output":{"intent":"urgent","problem":"जलने की गंध","landmark":null,"slot":null}}
+{"input":"What is the visit fee?","output":{"intent":"question","problem":null,"landmark":null,"slot":null}}
+{"input":"Maybe tomorrow","output":{"intent":"unclear","problem":"Maybe tomorrow","landmark":null,"slot":null}}
+{"input":"I will not be home","output":{"intent":"away","problem":null,"landmark":null,"slot":null}}

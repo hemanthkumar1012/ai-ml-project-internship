@@ -1,0 +1,320 @@
+{
+  "day": "2026-12-28",
+  "calls": [
+    {
+      "visit": "V01",
+      "key": "7",
+      "text": "",
+      "transcript": [
+        "Press 1 to confirm tomorrow’s visit, 2 to cancel, 3 to reschedule.",
+        "7",
+        "Invalid key. Please choose 1, 2 or 3.",
+        "Wrong key. Keep the slot and offer the menu again."
+      ],
+      "action": "invalid",
+      "reason": "Wrong key. Keep the slot and offer the menu again.",
+      "human": false
+    },
+    {
+      "visit": "V02",
+      "key": "",
+      "text": "",
+      "transcript": [
+        "Press 1 to confirm tomorrow’s visit, 2 to cancel, 3 to reschedule.",
+        "[silence]",
+        "No answer. Keep the booking pending.",
+        "No answer. Hold the slot for a later retry."
+      ],
+      "action": "pending",
+      "reason": "No answer. Hold the slot for a later retry.",
+      "human": false
+    },
+    {
+      "visit": "V03",
+      "key": "1",
+      "text": "Actually, I will not be home",
+      "transcript": [
+        "Press 1 to confirm tomorrow’s visit, 2 to cancel, 3 to reschedule.",
+        "1",
+        "Confirmed. What is the appliance problem, nearby landmark and preferred time slot?",
+        "Actually, I will not be home",
+        "Availability changed. Hold dispatch until a person confirms.",
+        "Queued for human review"
+      ],
+      "details": {
+        "problem": null,
+        "landmark": null,
+        "slot": null,
+        "intent": "away"
+      },
+      "action": "review",
+      "reason": "Availability changed. Hold dispatch until a person confirms.",
+      "human": true
+    },
+    {
+      "visit": "V04",
+      "key": "1",
+      "text": "Come sometime after lunch, maybe",
+      "transcript": [
+        "Press 1 to confirm tomorrow’s visit, 2 to cancel, 3 to reschedule.",
+        "1",
+        "Confirmed. What is the appliance problem, nearby landmark and preferred time slot?",
+        "Come sometime after lunch, maybe",
+        "Missing or ambiguous details. Ask a person to clarify.",
+        "Queued for human review"
+      ],
+      "details": {
+        "problem": "Come sometime after lunch",
+        "landmark": null,
+        "slot": null,
+        "intent": "unclear"
+      },
+      "action": "review",
+      "reason": "Missing or ambiguous details. Ask a person to clarify.",
+      "human": true
+    },
+    {
+      "visit": "V05",
+      "key": "3",
+      "text": "AC noisy, near Central Park, 9 am",
+      "transcript": [
+        "Press 1 to confirm tomorrow’s visit, 2 to cancel, 3 to reschedule.",
+        "3",
+        "Let's reschedule. What is the appliance problem, nearby landmark and preferred time slot?",
+        "AC noisy, near Central Park, 9 am",
+        "Requested slot is full. Keep original reservation for review.",
+        "Queued for human review"
+      ],
+      "details": {
+        "problem": "AC noisy",
+        "landmark": "Central Park",
+        "slot": "09:00",
+        "intent": "visit"
+      },
+      "action": "review",
+      "reason": "Requested slot is full. Keep original reservation for review.",
+      "human": true
+    },
+    {
+      "visit": "V06",
+      "key": "1",
+      "text": "There is a burning smell from the appliance",
+      "transcript": [
+        "Press 1 to confirm tomorrow’s visit, 2 to cancel, 3 to reschedule.",
+        "1",
+        "Confirmed. What is the appliance problem, nearby landmark and preferred time slot?",
+        "There is a burning smell from the appliance",
+        "Safety concern. Escalate immediately and suspend routine dispatch.",
+        "Queued for human review"
+      ],
+      "details": {
+        "problem": "There is a burning smell from the appliance",
+        "landmark": null,
+        "slot": null,
+        "intent": "urgent"
+      },
+      "action": "urgent",
+      "reason": "Safety concern. Escalate immediately and suspend routine dispatch.",
+      "human": true
+    },
+    {
+      "visit": "V07",
+      "key": "1",
+      "text": "How much will the repair cost?",
+      "transcript": [
+        "Press 1 to confirm tomorrow’s visit, 2 to cancel, 3 to reschedule.",
+        "1",
+        "Confirmed. What is the appliance problem, nearby landmark and preferred time slot?",
+        "How much will the repair cost?",
+        "I don't have that information. A person will follow up.",
+        "Queued for human review"
+      ],
+      "details": {
+        "problem": null,
+        "landmark": null,
+        "slot": null,
+        "intent": "question"
+      },
+      "action": "review",
+      "reason": "I don't have that information. A person will follow up.",
+      "human": true
+    },
+    {
+      "visit": "V08",
+      "key": "1",
+      "text": "Do not call me again",
+      "transcript": [
+        "Press 1 to confirm tomorrow’s visit, 2 to cancel, 3 to reschedule.",
+        "1",
+        "Confirmed. What is the appliance problem, nearby landmark and preferred time slot?",
+        "Do not call me again",
+        "Suppress future calls and flag the existing booking for review.",
+        "Queued for human review"
+      ],
+      "details": {
+        "problem": null,
+        "landmark": null,
+        "slot": null,
+        "intent": "stop"
+      },
+      "action": "opt_out",
+      "reason": "Suppress future calls and flag the existing booking for review.",
+      "human": true
+    },
+    {
+      "visit": "V09",
+      "key": "1",
+      "text": "फ्रिज खराब है, मंदिर के पास, दोपहर 2 बजे",
+      "transcript": [
+        "Press 1 to confirm tomorrow’s visit, 2 to cancel, 3 to reschedule.",
+        "1",
+        "Confirmed. What is the appliance problem, nearby landmark and preferred time slot?",
+        "फ्रिज खराब है, मंदिर के पास, दोपहर 2 बजे",
+        "Original slot matches the requested time."
+      ],
+      "details": {
+        "problem": "फ्रिज खराब है",
+        "landmark": "मंदिर",
+        "slot": "14:00",
+        "intent": "visit"
+      },
+      "action": "confirmed",
+      "reason": "Original slot matches the requested time.",
+      "human": false,
+      "place": "Raj/14:00"
+    },
+    {
+      "visit": "V10",
+      "key": "2",
+      "text": "",
+      "transcript": [
+        "Press 1 to confirm tomorrow’s visit, 2 to cancel, 3 to reschedule.",
+        "2",
+        "Your visit is cancelled.",
+        "Cancelled. Assigned the oldest eligible waitlist entry."
+      ],
+      "action": "cancelled",
+      "reason": "Cancelled. Assigned the oldest eligible waitlist entry.",
+      "human": false,
+      "replacement": "W1"
+    }
+  ],
+  "schedule": {
+    "Anu/09:00": "V01",
+    "Dev/09:00": "V02",
+    "Raj/09:00": "V03",
+    "Anu/11:00": "V04",
+    "Dev/11:00": "V05",
+    "Raj/11:00": "V06",
+    "Anu/14:00": "V07",
+    "Dev/14:00": "V08",
+    "Raj/14:00": "V09",
+    "Anu/16:00": "W1"
+  },
+  "waiting": [
+    "W2",
+    "W3",
+    "W4"
+  ],
+  "database": {
+    "rows": [
+      [
+        "Anu",
+        "09:00:00",
+        "V01",
+        "invalid"
+      ],
+      [
+        "Anu",
+        "11:00:00",
+        "V04",
+        "review"
+      ],
+      [
+        "Anu",
+        "14:00:00",
+        "V07",
+        "review"
+      ],
+      [
+        "Anu",
+        "16:00:00",
+        "W1",
+        "assigned"
+      ],
+      [
+        "Dev",
+        "09:00:00",
+        "V02",
+        "pending"
+      ],
+      [
+        "Dev",
+        "11:00:00",
+        "V05",
+        "review"
+      ],
+      [
+        "Dev",
+        "14:00:00",
+        "V08",
+        "opt_out"
+      ],
+      [
+        "Raj",
+        "09:00:00",
+        "V03",
+        "review"
+      ],
+      [
+        "Raj",
+        "11:00:00",
+        "V06",
+        "urgent"
+      ],
+      [
+        "Raj",
+        "14:00:00",
+        "V09",
+        "confirmed"
+      ]
+    ],
+    "duplicate": "Rejected by schedule_pkey",
+    "query": {
+      "run": "eb5091a2-b16c-4b8b-886d-dcad74536390",
+      "human": true
+    },
+    "queue": [
+      "V03",
+      "V04",
+      "V05",
+      "V06",
+      "V07",
+      "V08"
+    ],
+    "document": {
+      "_id": "a9106d8f-8b57-4eac-beb3-3bfd81d50610",
+      "visit": "V06",
+      "key": "1",
+      "text": "There is a burning smell from the appliance",
+      "transcript": [
+        "Press 1 to confirm tomorrow’s visit, 2 to cancel, 3 to reschedule.",
+        "1",
+        "Confirmed. What is the appliance problem, nearby landmark and preferred time slot?",
+        "There is a burning smell from the appliance",
+        "Safety concern. Escalate immediately and suspend routine dispatch.",
+        "Queued for human review"
+      ],
+      "details": {
+        "problem": "There is a burning smell from the appliance",
+        "landmark": null,
+        "slot": null,
+        "intent": "urgent"
+      },
+      "action": "urgent",
+      "reason": "Safety concern. Escalate immediately and suspend routine dispatch.",
+      "human": true,
+      "run": "eb5091a2-b16c-4b8b-886d-dcad74536390"
+    }
+  }
+}

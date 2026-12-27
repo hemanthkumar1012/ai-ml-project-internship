@@ -1,0 +1,17 @@
+[
+  {
+    "id": "P1",
+    "questions": "What is the visit fee? How much is the inspection charge? विजिट का शुल्क कितना है?",
+    "answer": "The inspection fee is ₹299. Parts and labour require a separate quote. / जांच शुल्क ₹299 है।"
+  },
+  {
+    "id": "P2",
+    "questions": "What is the cancellation fee? How much to cancel? रद्द करने का शुल्क कितना है?",
+    "answer": "Cancellation before dispatch is free. / टेक्नीशियन निकलने से पहले रद्द करना मुफ्त है।"
+  },
+  {
+    "id": "H1",
+    "questions": "What are your hours? Which slots are available? समय क्या है?",
+    "answer": "Our visit windows start at 9 am, 11 am, 2 pm and 4 pm, subject to availability."
+  }
+]
