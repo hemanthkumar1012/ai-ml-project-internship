@@ -1,6 +1,6 @@
 {
-  "_id": "0cafa9be-60ab-4557-8402-271c566add45",
-  "thread": "0cafa9be-60ab-4557-8402-271c566add45",
+  "_id": "e653d1d3-a585-487f-ba29-1f7717cec79d",
+  "thread": "e653d1d3-a585-487f-ba29-1f7717cec79d",
   "visit": "V06",
   "key": "1",
   "retry": "1",
@@ -24,6 +24,7 @@
     "do_not_call": false
   },
   "model": "local",
+  "hold": false,
   "action": "urgent",
   "reason": "Stop using the appliance. Switch off and unplug only if safe. If there is smoke or fire, get out, stay out and call emergency services.",
   "human": true,

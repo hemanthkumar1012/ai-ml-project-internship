@@ -59,10 +59,11 @@ STOP = (
     r"(?:call|phone|ring)\s+(?:mat|nahi)|(?:mat|न करें)\s+(?:call|phone)"
 )
 AWAY = (
+    r"(?:won['’]?t|cannot|can['’]?t|will not)(?: be able to)? be (?:at )?home|"
     r"not be (?:at )?home|won['’]?t be (?:at )?home|not at home|will be (?:away|out)|"
     r"i am unavailable|घर (?:पर|पे) नहीं|ghar (?:par|pe) nahi"
 )
-UNCLEAR = r"maybe|perhaps|sometime|शायद|pata nahi|or later|after lunch|not sure"
+UNCLEAR = r"\bif\b|might|maybe|perhaps|sometime|शायद|pata nahi|or later|after lunch|not sure"
 QUESTION = (
     r"\?|how much|what time|कितन|कब|क्या समय|kitna|kab aate|"
     r"\b(?:price|charge|fee|hours|cost|refund|warranty|discount)\b|शुल्क|कीमत"
@@ -73,9 +74,59 @@ def flag(pattern, text):
     return bool(re.search(pattern, text, re.IGNORECASE))
 
 
+def temporary_request(text):
+    """Keep restricted calling hours separate from permanent opt-outs."""
+    if not flag(STOP, text) or flag(
+        r"never|unsubscribe|remove my number|ever again|anymore|कभी भी", text
+    ):
+        return False
+    return flag(
+        r"\b(before|after|until|till|today|tonight|now|during|pehle|baad|abhi|aaj)\b|"
+        r"पहले|बाद|आज|अभी|फिलहाल|सुबह|शाम|रात",
+        text,
+    )
+
+
+def has_hazard(text):
+    # Strip only explicitly denied symptoms, never the rest of a clause.
+    symptom = r"(?:burning (?:smell|odou?r)|smoke|sparks?|fire|electric shock)"
+    text = re.sub(
+        rf"\b(?:no(?: sign of)?|without|not any) {symptom}(?: or {symptom})*\b",
+        "",
+        text,
+        flags=re.IGNORECASE,
+    )
+    text = re.sub(
+        r"(?:जलने की (?:गंध|बू)|धुआ[ंँ]?|धुँआ|चिंगारी|jalne ki (?:smell|boo)|dhua|smoke|sparks?)"
+        r"\s+(?:नहीं|नही|nahi|nahin)",
+        "",
+        text,
+        flags=re.IGNORECASE,
+    )
+    return flag(DANGER, text)
+
+
+def split_question(text):
+    """Separate a factual question from a visit. Keep time proposals in the visit."""
+    parts = re.split(
+        r"(?<=[.!?।;])\s+|,\s+(?=how much|what is|कितन)", text, flags=re.IGNORECASE
+    )
+    visit, questions = [], []
+    for part in parts:
+        proposal = flag(
+            r"how about|would .+ work|can you come|could you come|reschedule|क्या .+ आ सकते", part
+        )
+        factual = flag(QUESTION, part.replace("?", ""))
+        if factual or ("?" in part and not (proposal and flag(r"\d", part))):
+            questions.append(part)
+        else:
+            visit.append(part)
+    return " ".join(visit), " ".join(questions) or None
+
+
 # Read an entire clock expression before checking whether it is a valid slot.
 CLOCK = re.compile(
-    r"(?<![\d:])(?P<hour>\d{1,2}|nine|eleven|two|four|नौ|ग्यारह|दो|चार)"
+    r"(?<![\w:])(?P<hour>\d{1,2}|nine|eleven|two|four|नौ|ग्यारह|दो|चार)"
     r"(?::(?P<minute>\d\d))?\s*(?P<period>a\.?m\.?|p\.?m\.?|बजे|baje)?(?![\w:])",
     re.IGNORECASE,
 )
@@ -83,7 +134,15 @@ HOURS = {"nine": 9, "eleven": 11, "two": 2, "four": 4, "नौ": 9, "ग्य�
 
 
 def time_field(text):
-    times = [m for m in CLOCK.finditer(text) if m["period"] or m["minute"]]
+    morning = r"morning|सुबह|subah"
+    afternoon = r"afternoon|evening|शाम|दोपहर|shaam|dopahar"
+    night = r"रात|night|raat"
+    daypart = rf"(?:{morning}|{afternoon}|{night})"
+    times = [
+        m
+        for m in CLOCK.finditer(text)
+        if m["period"] or m["minute"] or flag(daypart, text[m.end() :])
+    ]
     if len(times) != 1:
         return text, None
     m = times[0]
@@ -91,22 +150,30 @@ def time_field(text):
     h = m["hour"].lower()
     hour = int(h) if h.isdigit() else HOURS[h]
     period = (m["period"] or "").lower().replace(".", "")
-    if period in ("बजे", "baje"):
-        if flag(r"रात|night|raat", prefix):
-            return prefix, None
-        period = "pm" if hour in (2, 4) else "am"
-    if period == "pm" and hour <= 12:
-        hour += 12
-    slot = f"{hour:02}:{m['minute'] or '00'}"
-    if period == "am" and hour > 12:
+    context = prefix + " " + text[m.end() :]
+    am, pm = flag(morning, context), flag(afternoon, context)
+    if (
+        flag(night, context)
+        or (am and pm)
+        or (am and period == "pm")
+        or (pm and period == "am")
+    ):
         return prefix, None
+    if period in ("am", "pm") and hour > 12:
+        return prefix, None
+    if am and hour >= 12:
+        return prefix, None
+    inferred_pm = not am and period in ("बजे", "baje") and hour in (2, 4)
+    if hour < 12 and (pm or period == "pm" or inferred_pm):
+        hour += 12
+    slot = f"{hour:02}:{int(m['minute'] or 0):02}"
     return prefix, slot if slot in SLOTS else None
 
 
 def fields(prefix):
     # Remove scheduling language only at the end, preserving names such as City Mall.
     clean = re.sub(
-        r"(?:[\s.,।]+(?:please|come|tomorrow|at|around|कल|सुबह|दोपहर|शाम|"
+        r"(?:[\s.,।]+(?:how about|would|can you|could you|to|please|come|tomorrow|at|around|कल|सुबह|दोपहर|शाम|"
         r"subah|kal|shaam|dopahar))+$",
         "",
         prefix.strip(" ,."),
@@ -143,7 +210,7 @@ def parse_local(prompt):
         kind = "unclear"
     elif problem and slot and landmark:
         kind = "visit"
-    elif kind in ("stop", "away", "urgent"):
+    elif kind in ("stop", "away", "urgent", "question"):
         # Low-evidence intent guesses must never change consent or release a booking.
         kind = "unclear"
     return Details(
@@ -202,11 +269,24 @@ def grounded_visit(proposed, parsed, text):
 
 def extract(text):
     text = " ".join(text.split())
-    local_data = local.invoke({"reply": text})
+    visit, question = split_question(text)
+    local_data = local.invoke({"reply": visit or text})
     details, source = local_data, "local"
-    danger, stop = flag(DANGER, text), flag(STOP, text)
-    away, question = flag(AWAY, text), flag(QUESTION, text)
-    uncertain = not text or flag(UNCLEAR, text)
+    hold = temporary_request(text)
+    danger, stop = has_hazard(text), flag(STOP, text) and not hold
+    away = flag(AWAY, text)
+    # A correction can reverse a previous withdrawal. Never free a disputed slot.
+    reversal = away and flag(
+        r"(?:actually|but|however|now|instead)[, ]+(?:i )?(?:can|will|i['’]ll) be (?:at )?home",
+        text,
+    )
+    uncertain = (
+        not text
+        or reversal
+        or hold
+        or flag(UNCLEAR, text)
+        or (not danger and flag(DANGER, text))
+    )
     if remote is not None and not (danger or stop or away or question or uncertain):
         try:
             proposed = remote.invoke({"reply": text})
@@ -224,13 +304,15 @@ def extract(text):
         details.intent, details.problem = "urgent", text
     elif stop:
         details.intent = "stop"
-    elif question or details.intent == "question":
+    elif question and not visit:
         details.intent = "question"
     elif uncertain:
         details.intent, details.slot, details.certainty = "unclear", None, 0.25
     elif away:
         details.intent = "away"
-    details.question = text if details.intent == "question" else None
+    elif question and details.intent != "visit":
+        details.intent = "unclear"
+    details.question = question if details.intent in ("visit", "question", "unclear") else None
     if details.intent in ("stop", "question", "away"):
         details.problem = details.landmark = details.slot = None
     if danger or stop or details.intent in ("question", "away"):

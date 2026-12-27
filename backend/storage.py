@@ -58,11 +58,13 @@ def snapshot():
         waiting = db.execute("SELECT visit FROM waiting_list ORDER BY position").fetchall()
         calls = db.execute("""SELECT DISTINCT ON (visit) thread,visit,action,reason,human,resolution
                             FROM decisions ORDER BY visit,created DESC""").fetchall()
-        queue = db.execute("""SELECT thread,visit,action,reason FROM decisions WHERE human
+        queue = db.execute("""SELECT thread,d.visit,action,reason,(c.hold_thread=d.thread) AS hold
+                            FROM decisions d JOIN visits v ON v.id=d.visit JOIN customers c ON c.id=v.customer WHERE human
                             AND resolution IS NULL ORDER BY (action='urgent') DESC,created""").fetchall()
         attempts = db.execute(
             "SELECT visit,thread,attempt,keypad,reply FROM responses ORDER BY id"
         ).fetchall()
+        held = db.execute("SELECT id FROM customers WHERE hold_thread IS NOT NULL").fetchall()
         blocked = db.execute("SELECT id FROM customers WHERE do_not_call").fetchall()
     return {
         "day": str(tomorrow()),
@@ -71,6 +73,7 @@ def snapshot():
         "calls": calls,
         "queue": queue,
         "attempts": attempts,
+        "held": [h["id"] for h in held],
         "blocked": [b["id"] for b in blocked],
     }
 
@@ -78,12 +81,14 @@ def snapshot():
 def record(state, number, key):
     with database() as db:
         customer = db.execute(
-            """SELECT do_not_call FROM customers JOIN visits
+            """SELECT do_not_call,hold_thread FROM customers JOIN visits
             ON customers.id=visits.customer WHERE visits.id=%s FOR UPDATE""",
             (state["visit"],),
         ).fetchone()
         if not customer or customer["do_not_call"]:
-            return False
+            return "Do-not-call active. No attempt made."
+        if customer["hold_thread"]:
+            return "Contact window awaiting review. No attempt made."
         db.execute(
             """INSERT INTO responses(thread,visit,attempt,keypad,reply)
                     VALUES (%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING""",
@@ -95,7 +100,7 @@ def record(state, number, key):
                 state["text"] if key in ("1", "3") else "",
             ),
         )
-        return True
+        return None
 
 
 def fill(db, old):
@@ -173,6 +178,14 @@ def commit(state, result):
     with database() as db:
         if result["action"] in ("confirm", "move", "away", "cancelled"):
             result = reserve(db, visit, result["action"], state.get("details", {}).get("slot"))
+        if state.get("faq"):
+            result["reason"] += " " + state["faq"]
+        if state.get("hold"):
+            db.execute(
+                "UPDATE customers SET hold_thread=%s WHERE id=(SELECT customer FROM visits WHERE id=%s)",
+                (state["thread"], visit),
+            )
+            result["reason"] += " Request: " + state["text"]
         if state.get("details", {}).get("do_not_call"):
             db.execute(
                 "UPDATE customers SET do_not_call=true WHERE id=(SELECT customer FROM visits WHERE id=%s)",

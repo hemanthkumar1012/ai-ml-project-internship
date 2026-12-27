@@ -31,7 +31,7 @@ fillers = words(
     "का की है हैं आप होगा होगी मुझे बताएं कितना क्या ka ki hai"
 )
 terms = {row["id"]: words(" ".join(row["questions"])) | fillers for row in faq}
-terms["P1"].update(words("charge cost fee charges fees price checking शुल्क"))
+terms["P1"].update(words("charge cost fee charges fees price checking शुल्क kitni"))
 terms["P2"].update(words("charge fee cost charges price"))
 
 

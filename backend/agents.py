@@ -6,7 +6,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
 from backend.config import PG
-from backend.extract import extract
+from backend.extract import extract, temporary_request
 from backend.storage import commit, database, logs, record
 
 MENU = "Press 1 to confirm tomorrow's visit, 2 to cancel, 3 to reschedule."
@@ -35,14 +35,17 @@ class State(TypedDict, total=False):
     replacement: str
     source: str
     place: str
+    hold: bool
+    faq: str
 
 
 def calling(state):
     n = state.get("attempt", 0) + 1
     key = state["key"] if n == 1 else state["retry"]
     history = list(state.get("transcript", []))
-    if not record(state, n, key):
-        return {"action": "blocked", "transcript": history, "attempt": n}
+    blocked = record(state, n, key)
+    if blocked:
+        return {"action": "blocked", "reason": blocked, "transcript": history, "attempt": n - 1}
     message = {
         "1": "Confirmed. " + ASK,
         "2": "Your visit is cancelled.",
@@ -69,13 +72,14 @@ def detail(state):
     return {
         "details": details,
         "model": model,
+        "hold": temporary_request(state["text"]),
         "transcript": state["transcript"] + [state["text"]],
     }
 
 
 def policy(state):
     if state.get("action") == "blocked":
-        return "blocked", "Do-not-call active. No attempt made."
+        return "blocked", state["reason"]
     if state["key"] == "2":
         return "cancelled", "Release reservation."
     if not state["key"]:
@@ -87,12 +91,17 @@ def policy(state):
         return "urgent", SAFETY
     if details["do_not_call"]:
         return "opt_out", "No more calls. Retain booking for human review."
+    if state.get("hold"):
+        return "review", "Pause calls until a person verifies the requested contact window."
     if details["intent"] == "away":
         return "away", "Availability retracted."
-    if details["intent"] == "question":
+    if details["question"]:
         from backend.rag import answer
 
-        return answer(state["text"])
+        outcome, fact = answer(details["question"])
+        if outcome == "review" or details["intent"] == "question":
+            return outcome, fact
+        state["faq"] = fact
     if (
         details["intent"] != "visit"
         or details["certainty"] < 0.7
@@ -114,6 +123,14 @@ def handoff(state):
     if resolution not in ("Reviewed", "Assigned to specialist", "Follow-up arranged"):
         raise ValueError("Unknown resolution")
     with database() as db:
+        if state.get("hold"):
+            if resolution != "Follow-up arranged":
+                raise ValueError(
+                    "Verify the contact window and arrange follow-up before resuming calls."
+                )
+            db.execute(
+                "UPDATE customers SET hold_thread=NULL WHERE hold_thread=%s", (state["thread"],)
+            )
         db.execute(
             "UPDATE decisions SET resolution=%s WHERE thread=%s", (resolution, state["thread"])
         )

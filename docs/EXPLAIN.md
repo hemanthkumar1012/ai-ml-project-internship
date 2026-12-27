@@ -32,6 +32,8 @@ Start with [the API](../backend/server.py). Follow a request from `POST /api/cal
 | [Scripts](../scripts/) | demo.py, export_replay.py, traces.py | Run the examples, bundle the offline page and publish synthetic traces |
 | [Tests](../tests/) | test_dispatch.py, test_claim.py, test_api.py | Workflow, concurrent reservations and restart checks |
 | | check_language.py, conversation_cases.jsonl | Check 53 written replies against expected decisions and fields |
+| | test_fresh.py, fresh_conversations.jsonl | Run new replies, review examples and conflicting signals through the graph and both stores |
+| | test_combinations.py | Vary problems, landmarks and time phrases across 72 parser checks |
 | [Evidence](../evidence/) | results.json, extra.json, mongo.json, links.json | Saved run, extra replays, urgent case and shared traces |
 
 The setup files stay at the repository root alongside the five items linked in the submission email. The [README](../README.md) links to each item.

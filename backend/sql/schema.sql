@@ -3,6 +3,7 @@ SET search_path TO repair_demo;
 CREATE TABLE IF NOT EXISTS customers (
  id text PRIMARY KEY, name text NOT NULL, do_not_call boolean DEFAULT false
 );
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS hold_thread text;
 CREATE TABLE IF NOT EXISTS technicians (name text PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS visits (
  id text PRIMARY KEY, customer text NOT NULL REFERENCES customers, status text NOT NULL

@@ -42,7 +42,7 @@ export function Result({ r }) {
       {r.details && <pre>{JSON.stringify(r.details, null, 2)}</pre>}
       <details>
         <summary>
-          Transcript · {r.action === "blocked" ? 0 : r.attempt} attempt(s)
+          Transcript · {r.attempt} attempt(s)
         </summary>
         {r.transcript?.map((x, i) => (
           <p key={i}>{x}</p>
@@ -52,7 +52,7 @@ export function Result({ r }) {
   );
 }
 
-export function Simulator({ start, examples, send, offline, blocked }) {
+export function Simulator({ start, examples, send, offline, blocked, held = [] }) {
   const [index, setIndex] = useState(start),
     [input, setInput] = useState(examples[start]);
   const [hi, setHi] = useState(0),
@@ -62,7 +62,8 @@ export function Simulator({ start, examples, send, offline, blocked }) {
     [busy, setBusy] = useState(false);
   const mic = useRef(null),
     lang = hi ? "hi-IN" : "en-IN",
-    stop = blocked.includes(input.visit) && !offline;
+    pending = held.includes(input.visit) && !offline,
+    stop = pending || (blocked.includes(input.visit) && !offline);
   const valid = ["1", "3"].includes(input.key),
     bad = !["1", "2", "3"].includes(input.key);
   const patch = (data) => {
@@ -116,7 +117,7 @@ export function Simulator({ start, examples, send, offline, blocked }) {
     try {
       const r = await send(input, index);
       setResult(r);
-      if (audio) speak(hi ? translated[r.action] || r.reason : r.reason);
+      if (audio) speak(hi ? [translated[r.action] || r.reason, r.faq].filter(Boolean).join(" ") : r.reason);
     } catch (e) {
       setStatus(e.message);
     } finally {
@@ -158,7 +159,7 @@ export function Simulator({ start, examples, send, offline, blocked }) {
           ))}
         </select>
         <p>
-          {stop ? "This customer has opted out. Calls are blocked." : menu[hi]}
+          {pending ? "Calls paused pending contact window review." : stop ? "This customer has opted out. Calls are blocked." : menu[hi]}
         </p>
         <div className="dial">
           <div className="pad">

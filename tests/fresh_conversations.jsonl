@@ -1,0 +1,24 @@
+{"text":"Don't ring me until noon please","expected":"hold"}
+{"text":"Please don't call after 6 pm","expected":"hold"}
+{"text":"सुबह 10 बजे से पहले फोन मत करना","expected":"hold"}
+{"text":"Kal dopahar se pehle call mat karo","expected":"hold"}
+{"text":"Please stop calling me altogether","expected":"stop"}
+{"text":"मुझे दोबारा कॉल मत करना","expected":"stop"}
+{"text":"Dryer rattles near Lotus Gate at 11 at night","expected":"unclear"}
+{"text":"AC noisy, near Lotus Gate, रात ९ बजे","expected":"unclear"}
+{"text":"Fridge is leaking near Library at 2 in the morning","expected":"unclear"}
+{"text":"No smoke or sparks, near Tower, 11 am","expected":"unclear"}
+{"text":"जलने की गंध नहीं है, मंदिर के पास, २ बजे","expected":"unclear"}
+{"text":"No smoke but the plug is sparking","expected":"urgent"}
+{"text":"धुआं नहीं है लेकिन जलने की गंध आती है","expected":"urgent"}
+{"text":"No sparks. I smell burning plastic.","expected":"urgent"}
+{"text":"Sorry I can't be home tomorrow","expected":"away"}
+{"text":"I will be out of town tomorrow","expected":"away"}
+{"text":"कल मैं घर पर नहीं रहूंगी","expected":"away"}
+{"text":"My washer leaks. I live near Lake Mall. Would 4 pm work?","expected":"move"}
+{"text":"Reschedule my AC service near Garden Gate to 4 pm please","expected":"move"}
+{"text":"फ्रिज खराब है, मंदिर के पास, शाम ४ बजे","expected":"move"}
+{"text":"Washer leaks, near Green Park, 4 pm. What is the inspection charge?","expected":"price"}
+{"text":"Fridge noisy, near West Mall, 4 pm. Inspection fee kitni hai?","expected":"price"}
+{"text":"TV is broken near City Mall, 4 pm. Can you guarantee same day repair?","expected":"unknown"}
+{"text":"Is the visit fee refundable?","expected":"unknown"}

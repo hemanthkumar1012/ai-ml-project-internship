@@ -22,6 +22,8 @@ Run one command at a time with the server stopped. The database tests, demo and 
 | Command | Effect |
 |---|---|
 | `python -m tests.check_language` | Check the 53 written inputs without changing reservations. |
+| `python -m unittest -v tests.test_fresh` | Reset mock data per scenario and test the review findings and contact preferences. |
+| `python -m unittest -v tests.test_combinations` | Run 72 time and landmark combinations without touching the databases. |
 | `python -m unittest -v` | Exercise the graph, HTTP routes, checkpoint resume, database constraints and concurrent claims. |
 | `python -m scripts.demo` | Rebuild tomorrow’s schedule, write the report and refresh the saved examples. |
 | `python -m scripts.export_replay` | Bundle the current frontend build and evidence into VisitDesk.html. |

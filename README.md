@@ -77,6 +77,7 @@ flowchart TD
 | Material | Link |
 |---|---|
 | All eight required scenarios and two controls | [Results](results.md) · [Saved run](evidence/results.json) |
+| Additional conversation tests | [Results and limitations](docs/validation.md) · [24 inputs](tests/fresh_conversations.jsonl) |
 | LangSmith traces | [Hindi confirmation](https://aws.smith.langchain.com/public/1376f7a7-63a6-4b6a-83b1-deb3156a70ce/r) · [Rejected double booking](https://aws.smith.langchain.com/public/774c45c4-d438-4340-94d3-7ba852660cfd/r) |
 | Platform integration | [One-page design](integration.pdf) |
 | Training data | [Ten bilingual JSONL examples](samples.jsonl) |
@@ -84,7 +85,7 @@ flowchart TD
 
 With the local databases running and the API stopped, run `python -m unittest -v`. The suite resets the mock records. Run `python -m scripts.demo` afterward to restore the example schedule.
 
-The suite includes 53 written conversation checks. Browser speech depends on microphone access and installed voices. Testing verified typed input and simulated speech events. Real microphone accuracy and Hindi playback remain unverified.
+The suite includes 53 original replies, 24 additional conversations and 72 combinations of problems, landmarks and times. Browser speech depends on microphone access and installed voices. Testing verified typed input and simulated speech events. Real microphone accuracy and Hindi playback remain unverified.
 
 ## Project layout
 

@@ -66,6 +66,7 @@ function Schedule({ dashboard }) {
           Only confirmed and moved visits are ready for dispatch. Replacements
           need confirmation.
         </p>
+        {!!dashboard.held?.length && <p>Contact window pending · {dashboard.held.join(", ")}</p>}
         <h2>Do not call</h2>
         <p>{dashboard.blocked.join(", ") || "No suppressions"}</p>
       </section>
@@ -197,7 +198,7 @@ function App() {
             examples={cases}
             send={send}
             offline={!!offline}
-            blocked={dashboard.blocked}
+            held={dashboard.held} blocked={dashboard.blocked}
           />
         )}
         {page === 2 && <Schedule dashboard={dashboard} />}
@@ -245,8 +246,8 @@ function App() {
                   <option value="" disabled>
                     Resolve…
                   </option>
-                  <option>Reviewed</option>
-                  <option>Assigned to specialist</option>
+                  {!call.hold && <option>Reviewed</option>}
+                  {!call.hold && <option>Assigned to specialist</option>}
                   <option>Follow-up arranged</option>
                 </select>
               </div>
