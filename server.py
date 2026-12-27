@@ -1,54 +1,85 @@
-"""Loopback-only review console. Runs custom calls in isolated memory."""
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+"""Local mock-only application. A single worker owns the demo session."""
+from contextlib import asynccontextmanager
+from threading import RLock
+from typing import Literal
 import json
-from demo import ROOT, call
+
+from fastapi import FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
+from config import ROOT
+from agents import call, prepare, resolve
+from storage import setup, snapshot, logs
+
+lock = RLock()
 
 
-class Console(BaseHTTPRequestHandler):
-    def respond(self, data, kind="application/json", status=200):
-        self.send_response(status)
-        self.send_header("Content-Type", kind + "; charset=utf-8")
-        self.end_headers()
-        self.wfile.write(data.encode())
+@asynccontextmanager
+async def lifespan(app):
+    setup()
+    prepare()
+    yield
 
-    def do_GET(self):
-        if self.path == "/":
-            self.respond((ROOT / "index.html").read_text(encoding="utf8"), "text/html")
-        elif self.path in ("/district.js", "/three.min.js", "/desk.js", "/desk.css"):
-            self.respond((ROOT / self.path[1:]).read_text(encoding="utf8"),
-                         "text/css" if self.path.endswith("css") else "text/javascript")
-        elif self.path in ("/integration.pdf", "/demo.mp4"):
-            path = ROOT / self.path[1:]
-            self.send_response(200)
-            self.send_header("Content-Type", "application/pdf" if path.suffix == ".pdf" else "video/mp4")
-            self.send_header("Content-Length", str(path.stat().st_size))
-            self.end_headers()
-            self.wfile.write(path.read_bytes())
-        elif self.path == "/data":
-            data = json.loads((ROOT / "results.json").read_text(encoding="utf8"))
-            for name in ("schema.sql", "schedule.sql", "samples.jsonl", "faq.json"):
-                data[name] = (ROOT / name).read_text(encoding="utf8")
-            self.respond(json.dumps(data))
-        else:
-            self.send_error(404)
 
-    def do_POST(self):
-        if self.path != "/call" or self.headers.get("Content-Type") != "application/json":
-            return self.send_error(400)
+app = FastAPI(title="VisitDesk", lifespan=lifespan)
+
+
+class Attempt(BaseModel):
+    visit: str = Field(pattern=r"^V(0[1-9]|10)$")
+    key: str = Field(pattern=r"^[0-9*#]?$")
+    retry: str | None = Field(default=None,pattern=r"^[0-9*#]?$")
+    text: str = Field(default="",max_length=900)
+
+
+class Resolution(BaseModel):
+    resolution: Literal["Reviewed","Assigned to specialist","Follow-up arranged"]
+
+
+def dashboard():
+    state = snapshot()
+    docs = {r["_id"]:r for r in logs.find({"mock":True})}
+    state["calls"] = [dict(docs.get(r["thread"],{}),**r) for r in state["calls"]]
+    state["document"] = next((r for r in docs.values() if r.get("action")=="urgent"),None)
+    return state
+
+
+@app.get("/api/state")
+def state():
+    with lock:
+        return dashboard()
+
+
+@app.post("/api/calls")
+def simulate(data: Attempt):
+    with lock:
+        return call(**data.model_dump())
+
+
+@app.post("/api/reviews/{thread}")
+def review(thread: str,data: Resolution):
+    with lock:
         try:
-            size = int(self.headers["Content-Length"])
-            if not 0 < size <= 4096:
-                raise ValueError()
-            data = json.loads(self.rfile.read(size))
-            i = int(data["visit"][1:])
-            if not 1 <= i <= 10:
-                raise ValueError()
-            result = call(i, str(data["key"]), str(data["text"]))
-            self.respond(json.dumps(result))
-        except Exception:
-            self.respond('{"reason":"Unable to run call. Check the input and model settings."}', status=400)
+            return resolve(thread,data.resolution)
+        except ValueError as exc:
+            raise HTTPException(409,str(exc)) from exc
 
 
-if __name__ == "__main__":
-    print("VisitDesk at http://127.0.0.1:8765", flush=True)
-    ThreadingHTTPServer(("127.0.0.1", 8765), Console).serve_forever()
+@app.get("/api/evidence")
+def evidence():
+    names=["schema.sql","schedule.sql","samples.jsonl","faq.json","results.md","mongo.json","links.json"]
+    return {name:(ROOT/name).read_text(encoding="utf8") for name in names if (ROOT/name).exists()}
+
+
+@app.get("/demo.mp4")
+def movie():
+    return FileResponse(ROOT/"demo.mp4")
+
+
+@app.get("/integration.pdf")
+def design():
+    return FileResponse(ROOT/"integration.pdf")
+
+
+if (ROOT/"dist").is_dir():
+    app.mount("/",StaticFiles(directory=ROOT/"dist",html=True))

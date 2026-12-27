@@ -1,0 +1,31 @@
+{
+  "_id": "012fe04b-6362-4e58-9599-5738c0336672",
+  "thread": "012fe04b-6362-4e58-9599-5738c0336672",
+  "visit": "V06",
+  "key": "1",
+  "retry": "1",
+  "text": "There is a burning smell from the appliance",
+  "transcript": [
+    "Press 1 to confirm tomorrow's visit, 2 to cancel, 3 to reschedule.",
+    "1",
+    "Confirmed. What is the appliance problem, nearby landmark and preferred time slot?",
+    "There is a burning smell from the appliance",
+    "Stop using the appliance. Switch off and unplug only if safe. If there is smoke or fire, get out, stay out and call emergency services."
+  ],
+  "attempt": 1,
+  "details": {
+    "intent": "urgent",
+    "problem": "There is a burning smell from the appliance",
+    "landmark": null,
+    "slot": null,
+    "certainty": 0.99,
+    "urgent": true,
+    "question": null,
+    "do_not_call": false
+  },
+  "model": "local",
+  "action": "urgent",
+  "reason": "Stop using the appliance. Switch off and unplug only if safe. If there is smoke or fire, get out, stay out and call emergency services.",
+  "human": true,
+  "mock": true
+}

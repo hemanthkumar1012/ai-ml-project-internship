@@ -1,52 +1,86 @@
-"""Regression tests for state transitions outside the eight supplied examples."""
+"""This suite owns both demo stores and resets them before each scenario."""
+import json
 import unittest
-from demo import call, seed, verify
+import psycopg
+from agents import call,prepare
+from config import ROOT,tomorrow
+from storage import setup,database,snapshot
+from demo import run_cases,simulate,cases
+from extract import extract, Details
+from rag import faq,answer
+from test_api import check_api
+from test_claim import race
 
 
-class DispatchTest(unittest.TestCase):
+class TestDispatch(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        prepare()
+
+    def setUp(self):
+        setup(True)
+
     def test_rubric(self):
-        verify()
+        run_cases()
 
-    def test_ambiguous_slot(self):
-        r = call(1, "3", "Fan broken, near Metro, 2 pm or 4 pm")
-        self.assertTrue(r["human"])
-        self.assertIsNone(r["details"]["slot"])
+    def test_competing_transactions(self):
+        race()
 
-    def test_same_time(self):
-        r = call(1, "3", "AC noisy, near Central Park, 9 am")
-        self.assertTrue(r["human"])
-        self.assertEqual(r["schedule"], seed()[0])
+    def test_primary_key(self):
+        with self.assertRaises(psycopg.errors.UniqueViolation):
+            with database() as db:
+                db.execute("INSERT INTO schedule VALUES ('Anu',%s,'09:00','W4')",(tomorrow(),))
+        self.assertEqual(len(snapshot()["rows"]),10)
 
-    def test_silence_ignores_stale_reply(self):
-        self.assertEqual(call(1, "", "burning smell")["action"], "pending")
+    def test_retry_and_resolution(self):
+        check_api()
 
-    def test_queue_empty(self):
-        r = call(10, "2", "", (seed()[0], []))
-        self.assertEqual(len(r["schedule"]), 9)
-        self.assertNotIn("replacement", r)
+    def test_suppression(self):
+        simulate(cases[7])
+        self.assertEqual(call("V08","1","Fan broken, near Bank, 9 am")["action"],"blocked")
+        self.assertEqual(len(snapshot()["attempts"]),1)
+        self.assertEqual(len(snapshot()["queue"]),1)
 
-    def test_duplicate_cancellation(self):
-        first = call(10, "2", "")
-        second = call(10, "2", "", (first["schedule"], first["waiting"]))
-        self.assertEqual(second["waiting"], ["W2", "W3", "W4"])
-        self.assertTrue(second["human"])
+    def test_move_and_cancel(self):
+        result=simulate(cases[11])
+        self.assertEqual(result["place"],"Dev 16:00")
+        self.assertEqual(result["replacement"],"W1")
+        self.assertEqual(call("V01","2")["replacement"],"W2")
+        self.assertEqual(call("V01","2")["action"],"review")
+        self.assertEqual(snapshot()["waiting"],["W3","W4"])
 
-    def test_no_dispatch_on_urgent_hindi(self):
-        r = call(2, "1", "जलने की गंध, मंदिर के पास, दोपहर 2 बजे")
-        self.assertEqual(r["action"], "urgent")
-        self.assertEqual(r["schedule"], seed()[0])
+    def test_empty_queue(self):
+        for c in cases[:10]:
+            call(c["visit"],"2")
+        self.assertEqual(len(snapshot()["rows"]),4)
+        self.assertEqual(snapshot()["waiting"],[])
 
-    def test_hindi_suppression(self):
-        self.assertEqual(call(3, "3", "दोबारा फोन मत करना")["action"], "opt_out")
+    def test_mixed_and_hindi(self):
+        self.assertEqual(call("V01","3","AC खराब है, near Metro, 4 pm")["action"],"moved")
+        self.assertEqual(call("V02","1","जलने की गंध")["action"],"urgent")
+        self.assertEqual(call("V03","1","दोबारा फोन मत करना")["action"],"opt_out")
+        self.assertIn("₹299",simulate(cases[12])["reason"])
 
-    def test_all_appointments_cancelled(self):
-        state = seed()
-        for i in range(1, 11):
-            r = call(i, "2", "", state)
-            state = r["schedule"], r["waiting"]
-        self.assertEqual(sorted(state[0].values()), ["W1", "W2", "W3", "W4"])
-        self.assertFalse(state[1])
+    def test_uncertainty(self):
+        for text in ("Fan broken, near Metro, 2 pm or 4 pm","Fan broken, near Bank, 9 am",""):
+            self.assertEqual(call("V01","3",text)["action"],"review")
+        self.assertEqual(snapshot()["rows"][0]["visit"],"V01")
+
+    def test_policies(self):
+        for row in faq:
+            for q in row["questions"]:
+                self.assertIn(row["id"],answer(q)[1])
+        for missing in ["मरम्मत का खर्च कितना है?","Who owns the company?","How much will the repair cost?"]:
+            self.assertEqual(answer(missing)[0],"review")
+
+    def test_samples(self):
+        lines=(ROOT/"samples.jsonl").read_text(encoding="utf8").splitlines()
+        self.assertEqual(len(lines),10)
+        for line in lines:
+            sample=json.loads(line)
+            Details.model_validate(sample["output"])
+            self.assertEqual(extract(sample["input"])[0],sample["output"])
 
 
-if __name__ == "__main__":
+if __name__=="__main__":
     unittest.main()

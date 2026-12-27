@@ -1,111 +1,99 @@
-# VisitDesk • Voice AI Agent
+# VisitDesk · Voice AI for appliance repair
 
-**V. Hemanth Kumar** · Shramii AI/ML internship assignment
+**V. Hemanth Kumar | Shramii AI/ML internship**
 
-![Interactive district and safety handoff](overview.png)
+[Download standalone 3D replay](https://github.com/hemanthkumar1012/ai-ml-project-internship/raw/refs/heads/main/VisitDesk.html) · [Three-minute demo](demo.mp4) · [Integration design](integration.pdf) · [Test results](results.md) · [Interview guide](EXPLAIN.md)
 
-**Try the [3D replay](https://github.com/hemanthkumar1012/ai-ml-project-internship/raw/refs/heads/main/VisitDesk.html)**. Download and open VisitDesk.html in a browser. It includes the dashboard, saved scenarios and evidence in one file. Drag to rotate the neighborhood, select V06 to inspect an urgent handoff, then replay V09 to see Hindi extraction. Use the live Python server below to edit replies.
+![VisitDesk service district](overview.png)
 
-The map is illustrative. Moving cars are decorative and unrelated to dispatch approval. Controls include zoom, pause and reset. Browsers without WebGL display a selectable visit list. Three.js is included under its [MIT license](THREE-LICENSE.txt).
+The service confirms ten mock visits for tomorrow in India. Three technicians cover four time windows. Four waiting customers are assumed to accept any opening in queue order. Every call is simulated. No phone numbers or telephony accounts are used.
 
-A repair service has ten appointments tomorrow, three technicians and four waiting customers. VisitDesk simulates the phone menu in text, extracts bilingual details, and distinguishes a reserved slot from a visit that is safe to dispatch. All records are synthetic.
+Download VisitDesk.html and open it in a browser to explore the saved calls. For editable calls, speech and working review controls, start the application below.
 
-[Three-minute narrated demo](demo.mp4) · [Integration design, one page](integration.pdf) · [Database and call results](results.json) · [Ten JSONL examples](samples.jsonl)
+## Start locally
 
-### LangSmith runs
-
-- [Success · confirmed reservation](https://aws.smith.langchain.com/public/bfa29fe0-4b65-4b3b-8365-18efc899d6e5/r)
-- [Failure · injected booking timeout](https://aws.smith.langchain.com/public/5d4c8bc9-88a9-459b-a9a2-b90fef70e1f6/r)
-
-The second run deliberately raises a timeout after the graph returns and before the simulated booking commit. A human handoff is a valid business outcome, so it would be misleading to label one as a failed trace.
-
-## Run locally
-
-Use Python 3.12. Create a virtual environment with `python -m venv .venv`. Activate it with `.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/activate` in a POSIX shell.
+Use Python 3.12, Node 22.12 or later, npm and Docker Compose v2. From a clean checkout create a virtual environment with `python -m venv .venv` and activate it with `.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/activate` in a POSIX shell. Copy .env.example to .env. The default model runs without credentials.
 
 ```sh
 python -m pip install -r requirements.txt
-python demo.py --test
-python -m unittest -v test_dispatch
+docker compose -p visitdeskcheck up -d --wait
+npm --prefix frontend ci
+npm --prefix frontend run build
 python demo.py
-python demo.py --call 1 3 "Fan broken, near Metro, 4 pm"
-python server.py
+python -m uvicorn server:app --host 127.0.0.1 --port 8765
 ```
 
-Open [the console](http://127.0.0.1:8765/). The log, schedule and database views show the checked-in run from **28 December 2026** until a new database run replaces it. In Simulator, choose a scenario, edit the answer and press Run graph. Each experiment starts from the same ten visits and four eligible waiting customers. Experiments do not write to the database. Stop with Ctrl+C.
+Open [the dashboard](http://127.0.0.1:8765) or [FastAPI documentation](http://127.0.0.1:8765/docs). Stop the application with Ctrl+C and the databases with `docker compose -p visitdeskcheck down`. Use a dedicated development PostgreSQL database and MongoDB instance. The credentials and loopback ports in compose.yaml are for local mock data only. Never expose this unauthenticated demo to the internet.
 
-### Run both databases
+**Reset policy.** demo.py, traces.py and the database tests replace the fixtures in PostgreSQL schema repair_demo and the mock documents in MongoDB repair_demo.calls. LangGraph stores its own checkpoints in PostgreSQL. Each call uses a new UUID. Run reset tools one at a time with the server stopped. To begin with ten untouched appointments, run `python -c "from storage import setup; setup(True)"` instead of demo.py. Rerun the simulation after the calendar date changes.
 
-Use dedicated demo databases. The writer replaces the mock queue and tomorrow's reservations in the visitdesk schema and appends response history. The Docker configuration binds only to loopback and uses development credentials.
+## Try it
 
-```sh
-docker compose up -d --wait
-python demo.py --db
-python server.py
-```
+1. Drag the neighborhood, select V06 and inspect the urgent transcript. Decorative vehicles do not indicate dispatch authorization. If WebGL is unavailable, use the visit list.
+2. In Call simulator, pick a visit and press 1, 2 or 3. An invalid key or silence exposes a retry selector. The default repeats the first response. One HTTP request simulates up to two attempts.
+3. Choose Hindi or English, turn on spoken prompts and select Speak reply. Check the transcription before submitting. Use synthetic phrases only. Browser recognition can use an external service. Microphone permission, installed voices and browser support vary. Typed input always works. Try “फ्रिज खराब है, मंदिर के पास, दोपहर 2 बजे” or “AC noisy, near Metro, 4 pm”.
+4. A call writes to both stores. Reviews shows active LangGraph interrupts. Choose a resolution to resume that exact thread. This records the operator's disposition. It does not authorize unsafe dispatch or choose a new appointment. An opt-out stays active.
+5. Evidence contains the SQL, MongoDB example, policies, [ten JSONL pairs](samples.jsonl) and report. [Saved results](results.json) represent a reset run. Further live calls change only the local database views.
 
-Stop the console, then run `docker compose down`. Alternatively set DATABASE_URL and MONGO_URL to existing local PostgreSQL and MongoDB instances. Defaults are in [storage.py](storage.py). The console reads results.json on refresh. The database-free batch writes preview.json separately.
-
-### Review workflow
-
-Use **Call log → Human queue** to isolate the six escalations. Under **Evidence**, select PostgreSQL for the collision test, MongoDB for the urgent document, or Training data to inspect extraction pairs. The simulator includes two extra presets for a supported inspection price and a successful move. Run `python export_replay.py` after changing the interface or mock results to refresh the standalone file.
-
-The regression suite also checks duplicate cancellation, an empty queue, cancelling all ten visits, Hindi safety and opt-out handling, stale text on silence, two proposed times, and a request for the original time.
-
-## Agent flow
+## Graph
 
 ```mermaid
-flowchart LR
- A[10 mock visits] --> B[Calling agent]
- B -->|1 or 3| C[Detail agent]
- B -->|2 or invalid or silence| D[Decision agent]
- C -->|Validated JSON| D
- D -->|Question| E[Retrieve FAQ and price policy]
- E -->|Grounded answer| F[Log response]
- E -->|Unknown| H[Human queue]
- D -->|Risk or uncertainty| H
- D -->|Reserve or release| G[Schedule and FIFO queue]
- D -->|Hold| F
- G --> F
- H --> F
- F --> I[(PostgreSQL)]
- F --> J[(MongoDB)]
+flowchart TD
+  A[Mock visit] --> B[Calling agent checks suppression]
+  B -->|blocked| D[Decision agent]
+  B -->|invalid or silence, retry once| B
+  B -->|cancel or retries exhausted| D
+  B -->|confirm or change| C[Detail agent]
+  C -->|eight validated fields| D
+  D -->|question| R[Retrieve FAQ and price policy]
+  R -->|approved answer or unknown| P[Persist decision]
+  D -->|reserve, hold or release| P
+  P --> SQL[(PostgreSQL)]
+  P --> M[(MongoDB)]
+  P -->|needs review| H[Checkpoint and interrupt]
+  H -->|operator resumes| U[Save resolution]
+  P -->|complete| E[End]
+  U --> E
 ```
 
-LangGraph carries the call, transcript, schedule and waiting queue between nodes. The decision node owns the retrieval and scheduling branches. A human handoff writes a review record. There is no live call, SMS, or operator notification.
+## Models and retrieval
 
-- **Language.** LangChain formats the prompt and validates output with Pydantic. The offline model uses a small character n-gram Naive Bayes classifier, priority rules and a field parser. Use “problem, landmark, time” in English or Hindi. Example: “फ्रिज खराब है, मंदिर के पास, दोपहर 2 बजे”. The offline parser is narrow and can misread unfamiliar phrasing. Times are 09:00, 11:00, 14:00 and 16:00 IST.
-- **Optional hosted model.** Set VISIT_MODEL to a structured-output capable OpenAI model and OPENAI_API_KEY in the environment to enable ChatOpenAI calls for extraction and grounded answers. Use synthetic inputs only. This mode may incur charges. The recorded tests use the local model. Leave both variables unset for reproducible results.
-- **Retrieval.** Character TF-IDF and cosine similarity rank the [FAQ and prices](faq.json). A topic check and minimum score of 0.34 reject weak matches. Offline answers use an extractive template. Hosted mode gives the model only the accepted policy. The inspection fee is ₹299. Total repair cost is unknown.
-- **Scheduling.** All technicians are interchangeable. All waiting customers have opted into any opening. Keep uncertain slots blocked until reviewed. Only confirmed reservations are dispatchable. A cancellation or move fills the old slot FIFO. A replacement needs confirmation. The batch processes each customer once. The opt-out flag persists in SQL for future diallers.
-- **Tracing.** Set LANGSMITH_API_KEY and the endpoint for your account, then run `python traces.py` to publish two new synthetic runs and save their URLs locally. The original runs used LANGSMITH_ENDPOINT=https://aws.api.smith.langchain.com. This command creates public links. Never use real data.
+LangChain builds the prompt and parses the output into the strict Details schema. VISIT_MODEL=local runs a small character n-gram Naive Bayes intent model with rules for fields, ambiguity, retractions, safety and consent. The certainty values are heuristic, not calibrated probabilities. Use comma-separated fields for the most reliable extraction. The ten JSONL records illustrate future fine-tuning. They do not represent a held-out accuracy study.
 
-## Eight required cases
+For optional chat inference set VISIT_MODEL to a model identifier, OPENAI_API_KEY and optionally OPENAI_BASE_URL in .env. Restart the process. A LangChain ChatOpenAI call then returns JSON through the same parser. Invalid responses fall back locally. A hosted endpoint may charge for calls. The test suite uses local mode. An optional local Qwen2.5 0.5B trial extracted fields but incorrectly flagged a routine fault as urgent. Evaluate a hosted model independently before relying on it.
 
-| Visit | Input | Observed decision |
-|---|---|---|
-| V01 | Press 7 | Invalid key, offer menu again and retain slot |
-| V02 | Silence | Pending, hold for retry |
-| V03 | Confirm then retract | Review changed availability |
-| V04 | Maybe after lunch | Clarify before scheduling |
-| V05 | Request 09:00 | All three occupied, keep existing slot for review |
-| V06 | Burning smell | Urgent human handoff, suspend dispatch |
-| V07 | Total repair cost | No supported price, escalate |
-| V08 | Stop calling | Set suppression flag and queue booking review |
+The [FAQ](faq.json) is a small bilingual retrieval corpus. TF-IDF and cosine similarity rank individual question variants. A minimum score and topic guard restrict output to matching entries. LangChain formats an extractive reply with a policy ID. Unrecognized questions trigger a human handoff. No total repair price is inferred from the inspection fee.
 
-V09 confirms in Hindi. V10 cancels, giving W1 the 16:00 reservation with Anu. W2–W4 remain. Additional checks cover a successful move, English confirmation, supported and unsupported FAQs, and ten extraction examples. The JSONL is illustrative data for future fine-tuning. No foundation model was trained.
+## Storage and concurrency
 
-## Storage and evidence
+PostgreSQL owns customer suppression flags, visit status, technicians, queue positions, individual responses, decisions and the final schedule. Foreign keys link these records. Structured columns and transactions protect the reservation rules. A primary key on technician, day and slot and a second unique constraint on day and visit prevent collisions. The writer serializes schedule changes with a table lock, checks capacity and moves the old row only when a target exists. Filling a vacancy happens in the same transaction. This conservative lock suits the small scenario. At larger scale use a slot inventory with row locks.
 
-PostgreSQL owns structured entities with relationships and integrity constraints. See [six tables](schema.sql) and [tomorrow's schedule query](schedule.sql). Use `SET search_path TO visitdesk` before running the SQL manually. A transaction locks the demo schedule during replacement. The primary key on (day, tech, slot) prevents double-booking. A second constraint prevents duplicate visits that day. A deliberate collision inside a savepoint verified rejection without losing the batch.
+Use `SET search_path TO repair_demo` before the [schedule query](schedule.sql). See the [schema](schema.sql). The two-connection test races for one remaining place. A separate test deliberately violates the primary key.
 
-MongoDB stores variable-length transcripts, optional extraction fields and per-call reasons together. Each document ID corresponds to a SQL response UUID. The database section of results.json contains a saved document, the exact run filter and the SQL rows.
+MongoDB stores each variable-length transcript, optional extracted fields, decision, reason and resolution as one document. Its ID matches the PostgreSQL decision thread. See the [saved document](mongo.json).
 
 ```js
-use visitdesk
-db.calls.find({human: true}, {visit: 1, action: 1, reason: 1})
+use repair_demo
+db.calls.find({human:true},{visit:1,reason:1,action:1,resolution:1})
 ```
 
-Add the run field from results.json to isolate one batch. The two stores do not share an atomic transaction. The [integration design](integration.pdf) describes an outbox and retry strategy for a production deployment.
+PostgreSQL and MongoDB do not share a transaction. The [one-page integration plan](integration.pdf) proposes an outbox and reconciliation for partial failures. A real deployment also needs authentication, consent records, retention controls and live operator staffing.
 
-AI coding assistance was used for implementation, testing and documentation. The demo uses synthetic narration and captured console states.
+## Verification and tracing
+
+```sh
+python test_dispatch.py -v
+python demo.py
+python export_replay.py
+```
+
+Run the suite with VISIT_MODEL=local. It resets both mock stores. demo.py restores the ten-call example and writes results.md, results.json, extra.json and mongo.json. The exporter bundles the current Vite build and saved results. Browser testing verified the typed flow and review controls. Headless Chrome denied actual microphone access. Browser speech depends on the user's device.
+
+- [Success · Hindi confirmation](https://aws.smith.langchain.com/public/1376f7a7-63a6-4b6a-83b1-deb3156a70ce/r)
+- [Failure · PostgreSQL duplicate booking](https://aws.smith.langchain.com/public/774c45c4-d438-4340-94d3-7ba852660cfd/r)
+
+To reproduce, set LANGSMITH_API_KEY and the appropriate LANGSMITH_ENDPOINT in .env, then run `python traces.py`. This explicitly publishes two synthetic traces. A second transaction tries to take Raj's occupied 14:00 slot. PostgreSQL raises SQLSTATE 23505 and rolls back. The script checks the error before sharing the trace. It writes links.json. Run demo.py and the exporter again afterward. Keep credentials out of Git.
+
+[Demo narration](demo-script.md) · [Implementation and 20 review questions](EXPLAIN.md) · [Three.js license](THREE-LICENSE.txt)
+
+AI coding assistance was used for development, testing and documentation. The demo uses synthetic narration, recorded console states and a live review action. Safety wording follows [Fire Kills electrical safety guidance](https://firekills.campaign.gov.uk/prevention/) and [Cambridgeshire Fire and Rescue Service](https://www.cambsfire.gov.uk/home-safety/specific-safety-advice/electrical-safety/).

@@ -1,0 +1,80 @@
+[
+  {
+    "visit": "V01",
+    "title": "Wrong key",
+    "key": "7",
+    "text": ""
+  },
+  {
+    "visit": "V02",
+    "title": "No answer",
+    "key": "",
+    "text": ""
+  },
+  {
+    "visit": "V03",
+    "title": "Changed availability",
+    "key": "1",
+    "text": "Actually, I will not be home"
+  },
+  {
+    "visit": "V04",
+    "title": "Uncertain time",
+    "key": "1",
+    "text": "Come sometime after lunch, maybe"
+  },
+  {
+    "visit": "V05",
+    "title": "Full slot",
+    "key": "3",
+    "text": "AC noisy, near Central Park, 9 am"
+  },
+  {
+    "visit": "V06",
+    "title": "Burning smell",
+    "key": "1",
+    "text": "There is a burning smell from the appliance"
+  },
+  {
+    "visit": "V07",
+    "title": "Unknown repair price",
+    "key": "1",
+    "text": "How much will the repair cost?"
+  },
+  {
+    "visit": "V08",
+    "title": "Do not call",
+    "key": "1",
+    "text": "Do not call me again"
+  },
+  {
+    "visit": "V09",
+    "title": "Hindi confirmation",
+    "key": "1",
+    "text": "फ्रिज खराब है, मंदिर के पास, दोपहर 2 बजे"
+  },
+  {
+    "visit": "V10",
+    "title": "Cancellation",
+    "key": "2",
+    "text": ""
+  },
+  {
+    "visit": "V01",
+    "title": "Inspection fee",
+    "key": "1",
+    "text": "What is the visit fee?"
+  },
+  {
+    "visit": "V01",
+    "title": "Successful move",
+    "key": "3",
+    "text": "Fan broken, near Metro, 4 pm"
+  },
+  {
+    "visit": "V01",
+    "title": "Hindi FAQ",
+    "key": "1",
+    "text": "जांच का कितना पैसा लगेगा?"
+  }
+]

@@ -1,17 +1,40 @@
 [
   {
     "id": "P1",
-    "questions": "What is the visit fee? How much is the inspection charge? विजिट का शुल्क कितना है?",
-    "answer": "The inspection fee is ₹299. Parts and labour require a separate quote. / जांच शुल्क ₹299 है।"
+    "questions": [
+      "What is the visit fee?",
+      "How much is inspection?",
+      "विजिट का शुल्क कितना है?",
+      "जांच का कितना पैसा लगेगा?",
+      "जाँच कितने में होगी?",
+      "visit ka charge kitna hai"
+    ],
+    "en": "Inspection costs ₹299. Parts and labour require a separate quote.",
+    "hi": "जांच शुल्क ₹299 है। पुर्जों और मरम्मत का खर्च अलग से बताया जाएगा।"
   },
   {
     "id": "P2",
-    "questions": "What is the cancellation fee? How much to cancel? रद्द करने का शुल्क कितना है?",
-    "answer": "Cancellation before dispatch is free. / टेक्नीशियन निकलने से पहले रद्द करना मुफ्त है।"
+    "questions": [
+      "What is the cancellation fee?",
+      "How much to cancel?",
+      "रद्द करने का शुल्क कितना है?",
+      "कैंसल करने का खर्च?",
+      "cancel karne ka charge"
+    ],
+    "en": "Cancellation before dispatch is free.",
+    "hi": "टेक्नीशियन निकलने से पहले रद्द करना मुफ्त है।"
   },
   {
     "id": "H1",
-    "questions": "What are your hours? Which slots are available? समय क्या है?",
-    "answer": "Our visit windows start at 9 am, 11 am, 2 pm and 4 pm, subject to availability."
+    "questions": [
+      "What are your hours?",
+      "Which time slots do you offer?",
+      "कितने बजे आते हैं?",
+      "समय क्या है?",
+      "कौन से स्लॉट हैं?",
+      "kitne baje aate ho"
+    ],
+    "en": "Visits start at 9 am, 11 am, 2 pm or 4 pm, subject to availability.",
+    "hi": "समय सुबह 9 या 11 बजे, दोपहर 2 या शाम 4 बजे है। उपलब्धता जरूरी है।"
   }
 ]

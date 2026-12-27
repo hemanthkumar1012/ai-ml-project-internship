@@ -1,58 +1,125 @@
-"""Persist a mock batch in a dedicated demo schema and document collection."""
-import os
-from uuid import uuid4
+"""Read/write only synthetic repair_demo records."""
+from contextlib import contextmanager
 import psycopg
+from psycopg.rows import dict_row
 from pymongo import MongoClient
-from agents import ROOT, TECHS
+from config import PG, MONGO, TECHS, SLOTS, ROOT, tomorrow
 
-PG = os.getenv("DATABASE_URL", "postgresql://visit:demo@127.0.0.1:55432/postgres")
-MONGO = os.getenv("MONGO_URL", "mongodb://127.0.0.1:57017")
+client = MongoClient(MONGO, serverSelectionTimeoutMS=4000, connect=False)
+logs = client.repair_demo.calls
 
 
-def save(data):
-    run = str(uuid4())
-    docs = [dict(row, run=run, _id=str(uuid4())) for row in data["calls"]]
-    with MongoClient(MONGO, serverSelectionTimeoutMS=4000) as client, psycopg.connect(PG) as db:
-        logs = client.visitdesk.calls
-        logs.database.command("ping")
-        db.execute("CREATE SCHEMA IF NOT EXISTS visitdesk")
-        db.execute("SET LOCAL search_path TO visitdesk")
+@contextmanager
+def database():
+    with psycopg.connect(PG, row_factory=dict_row) as db:
+        db.execute("SET search_path TO repair_demo")
+        yield db
+
+
+def setup(reset=False):
+    with database() as db:
         db.execute((ROOT / "schema.sql").read_text())
-        db.execute("LOCK TABLE schedule IN EXCLUSIVE MODE")
-        db.execute("DELETE FROM schedule WHERE day=%s", (data["day"],))
-        db.execute("DELETE FROM waiting_list")
+        if reset:
+            db.execute("TRUNCATE responses,decisions,schedule,waiting_list,visits,customers,technicians")
+        if db.execute("SELECT 1 FROM visits").fetchone():
+            return
         for tech in TECHS:
-            db.execute("INSERT INTO technicians VALUES (%s) ON CONFLICT DO NOTHING", (tech,))
-        for row in docs + [dict(visit=f"W{i}", action="waiting" if f"W{i}" in data["waiting"]
-                                else "assigned") for i in range(1, 5)]:
-            v = row["visit"]
-            db.execute("""INSERT INTO customers VALUES (%s,%s,%s)
-                          ON CONFLICT (id) DO UPDATE SET do_not_call =
-                          customers.do_not_call OR excluded.do_not_call""",
-                       (v, "Mock " + v, row["action"] == "opt_out"))
-            db.execute("""INSERT INTO visits VALUES (%s,%s,%s)
-                          ON CONFLICT (id) DO UPDATE SET status=excluded.status""",
-                       (v, v, row["action"]))
-            if "key" in row:
-                db.execute("INSERT INTO responses(id,visit,keypad,decision,reason) VALUES (%s,%s,%s,%s,%s)",
-                           (row["_id"], v, row["key"], row["action"], row["reason"]))
-        for pos, v in enumerate(data["waiting"], 1):
-            db.execute("INSERT INTO waiting_list VALUES (%s,%s)", (pos, v))
-        for place, v in data["schedule"].items():
-            tech, slot = place.split("/")
-            db.execute("INSERT INTO schedule VALUES (%s,%s,%s,%s)", (data["day"], tech, slot, v))
-        try:
-            with db.transaction():
-                db.execute("INSERT INTO schedule VALUES (%s,'Anu','09:00','W4')", (data["day"],))
-        except psycopg.errors.UniqueViolation as ex:
-            assert ex.diag.constraint_name == "schedule_pkey"
-        else:
-            raise AssertionError("Duplicate slot accepted")
+            db.execute("INSERT INTO technicians VALUES (%s)", (tech,))
+        for i in range(14):
+            v = f"V{i+1:02}" if i < 10 else f"W{i-9}"
+            db.execute("INSERT INTO customers(id,name) VALUES (%s,%s)", (v, "Mock " + v))
+            db.execute("INSERT INTO visits VALUES (%s,%s,%s)", (v,v,"booked" if i<10 else "waiting"))
+            if i<10:
+                db.execute("INSERT INTO schedule VALUES (%s,%s,%s,%s)",
+                           (TECHS[i%3],tomorrow(),SLOTS[i//3],v))
+            else:
+                db.execute("INSERT INTO waiting_list VALUES (%s,%s)", (i-9,v))
+    if reset:
+        logs.delete_many({"mock": True})
+
+
+def snapshot():
+    with database() as db:
         rows = db.execute((ROOT / "schedule.sql").read_text()).fetchall()
-        assert len(rows) == 10
-        logs.insert_many(docs)
-        query = {"run": run, "human": True}
-        queue = sorted(d["visit"] for d in logs.find(query))
-        assert queue == ["V03", "V04", "V05", "V06", "V07", "V08"]
-        return {"rows": rows, "duplicate": "Rejected by schedule_pkey",
-                "query": query, "queue": queue, "document": logs.find_one({"run": run, "visit": "V06"})}
+        waiting = db.execute("SELECT visit FROM waiting_list ORDER BY position").fetchall()
+        calls = db.execute("""SELECT DISTINCT ON (visit) thread,visit,action,reason,human,resolution
+                            FROM decisions ORDER BY visit,created DESC""").fetchall()
+        queue = db.execute("""SELECT thread,visit,action,reason FROM decisions WHERE human
+                            AND resolution IS NULL ORDER BY (action='urgent') DESC,created""").fetchall()
+        attempts = db.execute("SELECT visit,thread,attempt,keypad,reply FROM responses ORDER BY id").fetchall()
+        blocked = db.execute("SELECT id FROM customers WHERE do_not_call").fetchall()
+    return dict(day=str(tomorrow()), rows=rows, waiting=[w["visit"] for w in waiting],
+                calls=calls, queue=queue, attempts=attempts, blocked=[b["id"] for b in blocked])
+
+
+def record(s, number, key):
+    with database() as db:
+        customer = db.execute("""SELECT do_not_call FROM customers JOIN visits
+            ON customers.id=visits.customer WHERE visits.id=%s FOR UPDATE""",(s["visit"],)).fetchone()
+        if not customer or customer["do_not_call"]:
+            return False
+        db.execute("""INSERT INTO responses(thread,visit,attempt,keypad,reply)
+                    VALUES (%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING""",
+                   (s["thread"],s["visit"],number,key,s["text"] if key in ("1","3") else ""))
+        return True
+
+
+def fill(db, old):
+    row = db.execute("SELECT * FROM waiting_list ORDER BY position LIMIT 1 FOR UPDATE").fetchone()
+    if row:
+        v = row["visit"]
+        db.execute("DELETE FROM waiting_list WHERE visit=%s",(v,))
+        db.execute("INSERT INTO schedule VALUES (%s,%s,%s,%s)",
+                   (old["technician"],old["day"],old["slot"],v))
+        db.execute("UPDATE visits SET status='assigned' WHERE id=%s",(v,))
+        return v
+
+
+def reserve(db, visit, op, slot=None):
+    # Serialize this small dispatch board. A DB constraint also guards other writers.
+    db.execute("LOCK TABLE schedule IN SHARE ROW EXCLUSIVE MODE")
+    old = db.execute("SELECT * FROM schedule WHERE visit=%s AND day=%s FOR UPDATE",
+                     (visit,tomorrow())).fetchone()
+    if not old:
+        return {"action":"review","reason":"No active booking. Arrange a new visit manually."}
+    if op in ("away","cancelled"):
+        db.execute("DELETE FROM schedule WHERE visit=%s AND day=%s",(visit,tomorrow()))
+        replacement = fill(db,old)
+        reason = "Released the slot. " + (f"Assigned {replacement}." if replacement else "Queue empty.")
+        if op=="away":
+            reason += " Contact a person to reschedule."
+        return dict(action=op,reason=reason,replacement=replacement)
+    if old["slot"].strftime("%H:%M")==slot:
+        if op=="move":
+            return dict(action="review",reason="Same time requested. Clarify the new time.")
+        return dict(action="confirmed",reason="The original time matches.",place=old["technician"]+" "+slot)
+    taken = db.execute("SELECT technician,to_char(slot,'HH24:MI') AS slot FROM schedule WHERE day=%s",
+                       (tomorrow(),)).fetchall()
+    free = {h:[t for t in TECHS if dict(technician=t,slot=h) not in taken] for h in SLOTS}
+    if not free.get(slot):
+        offers = [h for h in free if free[h] and h!=old["slot"].strftime("%H:%M")]
+        msg = "Available: "+", ".join(offers) if offers else "No other openings."
+        return dict(action="review",reason="Slot full. Kept original booking. "+msg,offers=offers)
+    tech = free[slot][0]
+    db.execute("UPDATE schedule SET technician=%s,slot=%s WHERE day=%s AND visit=%s",
+               (tech,slot,tomorrow(),visit))
+    return dict(action="moved",reason=f"Moved to {tech} at {slot}.",place=tech+" "+slot,
+                replacement=fill(db,old))
+
+
+def commit(s, result):
+    v = s["visit"]
+    with database() as db:
+        if result["action"] in ("confirm","move","away","cancelled"):
+            result = reserve(db,v,result["action"],s.get("details",{}).get("slot"))
+        if s.get("details",{}).get("do_not_call"):
+            db.execute("UPDATE customers SET do_not_call=true WHERE id=(SELECT customer FROM visits WHERE id=%s)",(v,))
+        human = result["action"] in ("urgent","review","opt_out","away","invalid","pending")
+        if result["action"] not in ("blocked","answered"):
+            db.execute("UPDATE visits SET status=%s WHERE id=%s",(result["action"],v))
+        db.execute("INSERT INTO decisions(thread,visit,action,reason,human) VALUES (%s,%s,%s,%s,%s)",
+                   (s["thread"],v,result["action"],result["reason"],human))
+    doc = dict(s,**result,human=human,mock=True)
+    doc["transcript"] = s["transcript"]+[result["reason"]]
+    logs.replace_one({"_id":s["thread"]},doc,upsert=True)
+    return doc

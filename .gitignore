@@ -1,7 +1,12 @@
 __pycache__/
 *.env
 .env*
+!.env.example
 .venv/
 preview.json
 trace-links.json
 *.mp4
+node_modules/
+dist/
+*.gguf
+*.log

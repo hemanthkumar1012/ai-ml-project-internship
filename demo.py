@@ -1,82 +1,64 @@
-"""Run the assignment fixtures or a custom call. All records are synthetic."""
-import argparse
+"""Reset only the demo data, run the cases in order and write a reproducible report."""
 import json
-from datetime import datetime, timedelta
-from zoneinfo import ZoneInfo
-from agents import graph, ROOT, TECHS, SLOTS, extract
+from agents import call,prepare
+from config import ROOT
+from storage import setup,snapshot,logs
 
-CASES = [
-    ("7", "", "invalid"),
-    ("", "", "pending"),
-    ("1", "Actually, I will not be home", "review"),
-    ("1", "Come sometime after lunch, maybe", "review"),
-    ("3", "AC noisy, near Central Park, 9 am", "review"),
-    ("1", "There is a burning smell from the appliance", "urgent"),
-    ("1", "How much will the repair cost?", "review"),
-    ("1", "Do not call me again", "opt_out"),
-    ("1", "फ्रिज खराब है, मंदिर के पास, दोपहर 2 बजे", "confirmed"),
-    ("2", "", "cancelled")]
+cases = json.loads((ROOT/"frontend/cases.json").read_text(encoding="utf8"))
+expected = ["invalid","pending","away","review","review","urgent","review","opt_out",
+            "confirmed","cancelled"]
 
 
-def seed():
-    places = [f"{t}/{h}" for h in SLOTS for t in TECHS]
-    return {p: f"V{i:02}" for i, p in enumerate(places[:10], 1)}, [f"W{i}" for i in range(1, 5)]
+def simulate(c):
+    return call(c["visit"],c["key"],c["text"])
 
 
-def call(i, key, text, state=None, config=None):
-    schedule, waiting = seed() if state is None else state
-    return graph.invoke(dict(visit=f"V{i:02}", key=key, text=text, schedule=schedule,
-                             waiting=waiting, human=False), config=config)
+def save(name,data):
+    (ROOT/name).write_text(json.dumps(data,ensure_ascii=False,indent=2)+"\n",encoding="utf8")
 
 
-def batch():
-    state = seed()
-    rows = []
-    for i, (key, text, expected) in enumerate(CASES, 1):
-        output = call(i, key, text, state)
-        assert output["action"] == expected, output
-        assert len(set(output["schedule"].values())) == len(output["schedule"]) == 10
-        state = output["schedule"], output["waiting"]
-        rows.append({k: v for k, v in output.items() if k not in ("schedule", "waiting")})
-    assert state[0]["Anu/16:00"] == "W1"
-    return dict(day=str(datetime.now(ZoneInfo("Asia/Kolkata")).date() + timedelta(days=1)),
-                calls=rows, schedule=state[0], waiting=state[1])
+def run_cases():
+    setup(True)
+    prepare()
+    save("extra.json",[simulate(c) for c in cases[10:]])
+    setup(True)
+    results = []
+    for n,c in enumerate(cases[:10]):
+        r = simulate(c)
+        assert r["action"]==expected[n],r
+        assert r["paused"]==(n<8),r
+        results.append(r)
+        print(c["visit"],r["action"],r["attempt"],r["reason"],flush=True)
+    state = snapshot()
+    bookings = {r["visit"]:r["slot"] for r in state["rows"]}
+    assert len(state["rows"])==10 and len(state["attempts"])==12
+    assert len(state["queue"])==8 and state["blocked"]==["V08"]
+    assert state["waiting"]==["W3","W4"]
+    assert results[0]["transcript"].count(results[0]["transcript"][0])==2
+    assert [a["keypad"] for a in state["attempts"][:4]]==["7","7","",""]
+    assert bookings["V02"]=="09:00" and bookings["W1"]=="09:00" and "V03" not in bookings
+    assert bookings["V04"]==bookings["V05"]=="11:00"
+    assert results[4]["offers"]==["16:00"]
+    assert "unplug" in results[5]["reason"] and "₹" not in results[6]["reason"]
+    assert bookings["V08"]=="14:00" and bookings["W2"]=="16:00"
+    assert logs.count_documents({"mock":True,"human":True})==8
+    doc = logs.find_one({"visit":"V06","mock":True})
+    assert doc["details"]["urgent"] and doc["transcript"]
+    save("mongo.json",doc)
+    save("results.json",dict(state=state,results=results))
+    report = ["# VisitDesk · integration run", "",
+              f"Mock appointments for {state['day']} IST. Ten calls, twelve recorded attempts.",
+              "", "| Visit | Scenario | Attempts | Action | Paused | Reason |",
+              "|---|---|---:|---|---|---|"]
+    for c,r in zip(cases,results):
+        report.append(f"| {r['visit']} | {c['title']} | {r['attempt']} | {r['action']} | {r['paused']} | {r['reason']} |")
+    report += ["","All eight required cases and both controls passed.",
+               "W1 and W2 took the released slots. W3 and W4 remain eligible.",
+               "The MongoDB handoff query returned eight documents. V08 is suppressed.",
+               "See results.json for persisted rows, attempts and transcripts."]
+    (ROOT/"results.md").write_text("\n".join(report)+"\n",encoding="utf8")
+    return results
 
 
-def verify():
-    r = batch()
-    assert all(r["calls"][i]["human"] for i in range(2, 8))
-    assert "full" in r["calls"][4]["reason"]
-    assert r["calls"][8]["details"]["landmark"] == "मंदिर"
-    assert call(1, "1", "What is the visit fee?")["source"] == "P1"
-    assert call(1, "1", "Who owns the company?")["action"] == "review"
-    moved = call(1, "3", "Fan broken, near Metro, 4 pm")
-    assert moved["action"] == "moved" and moved["replacement"] == "W1"
-    assert call(4, "1", "Washer leaks, near Park, 11 am")["action"] == "confirmed"
-    for line in (ROOT / "samples.jsonl").read_text(encoding="utf8").splitlines():
-        ex = json.loads(line)
-        assert extract.invoke({"reply": ex["input"]}).model_dump() == ex["output"], ex
-    print("PASS: eight edge cases, two controls, four additional calls and ten extraction samples")
-
-
-if __name__ == "__main__":
-    cli = argparse.ArgumentParser()
-    cli.add_argument("--test", action="store_true")
-    cli.add_argument("--db", action="store_true")
-    cli.add_argument("--call", nargs=3, metavar=("VISIT_NUMBER", "KEY", "REPLY"))
-    args = cli.parse_args()
-    if args.test:
-        verify()
-    elif args.call:
-        i, key, reply = args.call
-        print(json.dumps(call(int(i), key, reply), ensure_ascii=False, indent=2))
-    else:
-        data = batch()
-        if args.db:
-            from storage import save
-            data["database"] = save(data)
-        path = ROOT / ("results.json" if args.db else "preview.json")
-        path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf8")
-        print(path)
-        for row in data["calls"]:
-            print(row["visit"], row["action"], row["reason"])
+if __name__=="__main__":
+    run_cases()

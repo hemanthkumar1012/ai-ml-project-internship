@@ -1,0 +1,94 @@
+[
+  {
+    "thread": "f2615f57-9f68-4935-8afc-591978195235",
+    "visit": "V01",
+    "key": "1",
+    "retry": "1",
+    "text": "What is the visit fee?",
+    "transcript": [
+      "Press 1 to confirm tomorrow's visit, 2 to cancel, 3 to reschedule.",
+      "1",
+      "Confirmed. What is the appliance problem, nearby landmark and preferred time slot?",
+      "What is the visit fee?",
+      "Inspection costs ₹299. Parts and labour require a separate quote. [P1]"
+    ],
+    "attempt": 1,
+    "details": {
+      "intent": "question",
+      "problem": null,
+      "landmark": null,
+      "slot": null,
+      "certainty": 0.99,
+      "urgent": false,
+      "question": "What is the visit fee?",
+      "do_not_call": false
+    },
+    "model": "local",
+    "action": "answered",
+    "reason": "Inspection costs ₹299. Parts and labour require a separate quote. [P1]",
+    "human": false,
+    "paused": false
+  },
+  {
+    "thread": "e81a4a8d-85cd-42f6-8943-a7553423ca08",
+    "visit": "V01",
+    "key": "3",
+    "retry": "3",
+    "text": "Fan broken, near Metro, 4 pm",
+    "transcript": [
+      "Press 1 to confirm tomorrow's visit, 2 to cancel, 3 to reschedule.",
+      "3",
+      "Let's reschedule. What is the appliance problem, nearby landmark and preferred time slot?",
+      "Fan broken, near Metro, 4 pm",
+      "Moved to Dev at 16:00."
+    ],
+    "attempt": 1,
+    "details": {
+      "intent": "visit",
+      "problem": "Fan broken",
+      "landmark": "Metro",
+      "slot": "16:00",
+      "certainty": 0.95,
+      "urgent": false,
+      "question": null,
+      "do_not_call": false
+    },
+    "model": "local",
+    "action": "moved",
+    "reason": "Moved to Dev at 16:00.",
+    "human": false,
+    "replacement": "W1",
+    "place": "Dev 16:00",
+    "paused": false
+  },
+  {
+    "thread": "f6983239-6449-456b-9b48-23093b2696bd",
+    "visit": "V01",
+    "key": "1",
+    "retry": "1",
+    "text": "जांच का कितना पैसा लगेगा?",
+    "transcript": [
+      "Press 1 to confirm tomorrow's visit, 2 to cancel, 3 to reschedule.",
+      "1",
+      "Confirmed. What is the appliance problem, nearby landmark and preferred time slot?",
+      "जांच का कितना पैसा लगेगा?",
+      "जांच शुल्क ₹299 है। पुर्जों और मरम्मत का खर्च अलग से बताया जाएगा। [P1]"
+    ],
+    "attempt": 1,
+    "details": {
+      "intent": "question",
+      "problem": null,
+      "landmark": null,
+      "slot": null,
+      "certainty": 0.99,
+      "urgent": false,
+      "question": "जांच का कितना पैसा लगेगा?",
+      "do_not_call": false
+    },
+    "model": "local",
+    "action": "answered",
+    "reason": "जांच शुल्क ₹299 है। पुर्जों और मरम्मत का खर्च अलग से बताया जाएगा। [P1]",
+    "human": false,
+    "paused": false
+  }
+]

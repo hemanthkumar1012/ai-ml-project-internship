@@ -1,48 +1,58 @@
-"""Publish only two synthetic calls, never real customer data."""
-import json
+"""Share only synthetic traces. Uses the isolated demo schema."""
 import os
 import time
 from uuid import uuid4
+import psycopg
 from langsmith import Client, traceable, tracing_context
 from langchain_core.tracers.langchain import wait_for_all_tracers
-from demo import call, ROOT
+from demo import cases,simulate,save
+from config import tomorrow
+from storage import setup,database
+from agents import prepare
 
 
-@traceable(name="VisitDesk • confirm and reserve")
-def reserve(outage: bool):
-    row = call(1, "1", "Fridge not cooling, near Bank, 9 am")
-    if row["action"] != "confirmed":
-        raise ValueError("Expected confirmation before reservation")
-    if outage:
-        raise TimeoutError("Injected failure: mock booking API timed out before commit")
-    return {"visit": row["visit"], "place": row["place"], "status": row["action"]}
+@traceable(name="VisitDesk | Hindi confirmation")
+def confirm():
+    result=simulate(cases[8])
+    assert result["action"]=="confirmed"
+    return result
 
 
-if __name__ == "__main__":
+@traceable(name="VisitDesk | Competing reservation")
+def conflict():
+    # The database itself rejects this write and rolls back the transaction.
+    with database() as db:
+        db.execute("INSERT INTO schedule VALUES ('Raj',%s,'14:00','W4')",(tomorrow(),))
+
+
+if __name__=="__main__":
     if not os.getenv("LANGSMITH_API_KEY"):
         raise SystemExit("Set LANGSMITH_API_KEY first")
-    client = Client()
-    links = {}
-    for fail in (False, True):
-        uid = uuid4()
-        with tracing_context(enabled=True, project_name="VisitDesk-Mock", client=client):
+    setup(True)
+    prepare()
+    client=Client()
+    links={}
+    for fn in [confirm,conflict]:
+        uid=uuid4()
+        with tracing_context(enabled=True,project_name="VisitDesk-Mock",client=client):
             try:
-                reserve(fail, langsmith_extra={"run_id": uid})
-            except TimeoutError:
-                if not fail:
-                    raise
+                fn(langsmith_extra={"run_id":uid})
+            except psycopg.errors.UniqueViolation as exc:
+                assert fn==conflict and exc.diag.constraint_name=="schedule_pkey"
+                print("Real SQLSTATE",exc.sqlstate,exc.diag.constraint_name)
         wait_for_all_tracers()
         client.flush()
-        for attempt in range(12):
+        for i in range(15):
             try:
-                run = client.read_run(uid)
+                run=client.read_run(uid)
                 if run.end_time:
                     break
             except Exception:
-                if attempt == 11:
+                if i==14:
                     raise
-            time.sleep(2)
-        assert run.end_time and bool(run.error) == fail
-        links["failure" if fail else "success"] = client.share_run(uid)
-        (ROOT / "trace-links.json").write_text(json.dumps(links, indent=2))
-        print(run.status, list(links.values())[-1])
+            time.sleep(1)
+        assert run.end_time and bool(run.error)==(fn==conflict)
+        label="LangSmith success" if fn==confirm else "LangSmith database failure"
+        links[label]=client.share_run(uid)
+        print(run.status,links[label],flush=True)
+    save("links.json",links)

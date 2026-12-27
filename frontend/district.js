@@ -1,5 +1,5 @@
 /* Orthographic diorama. Geometry and materials are shared across blocks. */
-function district(host, select) {
+export function district(host, select) {
   const T = window.THREE,
     scene = new T.Scene(),
     camera = new T.OrthographicCamera(-12, 12, 9, -9, 0.1, 110);
