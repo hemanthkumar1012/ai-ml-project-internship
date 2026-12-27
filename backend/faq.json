@@ -36,5 +36,47 @@
     ],
     "en": "Visits start at 9 am, 11 am, 2 pm or 4 pm, subject to availability.",
     "hi": "समय सुबह 9 या 11 बजे, दोपहर 2 या शाम 4 बजे है। उपलब्धता जरूरी है।"
+  },
+  {
+    "id": "S1",
+    "questions": [
+      "What is the price of AC service?",
+      "How much does AC servicing cost?",
+      "AC service ka charge kitna hai",
+      "एसी सर्विस का शुल्क कितना है?"
+    ],
+    "en": "AC service costs ₹599. It covers filter and coil cleaning. Parts and gas are extra.",
+    "hi": "एसी सर्विस ₹599 की है। इसमें फिल्टर और कॉइल की सफाई शामिल है। पुर्जे और गैस अलग हैं।"
+  },
+  {
+    "id": "S2",
+    "questions": [
+      "What is the price of washing machine service?",
+      "How much does washing machine servicing cost?",
+      "washing machine service ka charge kitna hai",
+      "वॉशिंग मशीन सर्विस का शुल्क कितना है?"
+    ],
+    "en": "Washing machine service costs ₹449. It covers drum and filter cleaning. Parts are extra.",
+    "hi": "वॉशिंग मशीन सर्विस ₹449 की है। इसमें ड्रम और फिल्टर की सफाई शामिल है। पुर्जे अलग हैं।"
+  },
+  {
+    "id": "A1",
+    "questions": [
+      "Which appliances do you repair?",
+      "What appliances do you service?",
+      "आप कौन से उपकरण ठीक करते हैं?"
+    ],
+    "en": "We repair fridges, washing machines, ACs, ovens, TVs and fans.",
+    "hi": "हम फ्रिज, वॉशिंग मशीन, एसी, ओवन, टीवी और पंखे ठीक करते हैं।"
+  },
+  {
+    "id": "T1",
+    "questions": [
+      "How long does a visit take?",
+      "How long will the visit take?",
+      "विजिट में कितनी देर लगती है?"
+    ],
+    "en": "A visit usually takes 45 to 60 minutes.",
+    "hi": "एक विजिट में आम तौर पर 45 से 60 मिनट लगते हैं।"
   }
 ]

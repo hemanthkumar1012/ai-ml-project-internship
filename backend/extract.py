@@ -1,6 +1,5 @@
 """Constrained bilingual extraction with a local classifier and optional chat model."""
 
-import os
 import re
 from typing import Literal
 
@@ -12,6 +11,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.naive_bayes import MultinomialNB
 
 from backend.config import SLOTS
+from backend.llm import MODEL, ask, chat_model
 
 
 class Details(BaseModel):
@@ -233,6 +233,7 @@ prompt = ChatPromptTemplate.from_messages(
             (
                 "Extract a repair visit from English, Hindi or Hinglish. Missing fields must be null. "
                 "Respect opt-outs, danger, retractions and uncertain times. Never guess. {schema} "
+                "Copy problem and landmark word for word from the reply. Do not translate them. "
                 "Set urgent=false for routine appliance faults. Only immediate physical hazards like smoke, "
                 "shock or burning are urgent. Set do_not_call=false unless explicitly asked to stop calls. "
                 "Example: AC noisy, near School, 11 am => visit, AC noisy, School, 11:00, 0.95, false, null, false. "
@@ -243,15 +244,8 @@ prompt = ChatPromptTemplate.from_messages(
     ]
 ).partial(schema=parser.get_format_instructions())
 local = prompt | RunnableLambda(parse_local, name="IntentAndFields") | parser
-model_name = os.getenv("VISIT_MODEL", "local")
-remote = None
-if model_name != "local":
-    from langchain_openai import ChatOpenAI
-    from openai import OpenAIError
-
-    remote = (
-        prompt | ChatOpenAI(model=model_name, temperature=0, timeout=25, max_retries=0) | parser
-    )
+chat = chat_model()
+remote = prompt | chat.with_structured_output(Details) if chat else None
 
 
 def grounded_visit(proposed, parsed, text):
@@ -287,17 +281,18 @@ def extract(text):
         or flag(UNCLEAR, text)
         or (not danger and flag(DANGER, text))
     )
-    if remote is not None and not (danger or stop or away or question or uncertain):
-        try:
-            proposed = remote.invoke({"reply": text})
-            urgent = proposed.urgent or proposed.intent == "urgent"
-            if urgent or grounded_visit(proposed, local_data, text):
+    if remote is not None and text:
+        # The model reads every reply. Fixed rules keep the final word on safety and consent.
+        proposed = ask(remote, {"reply": text})
+        source = MODEL if proposed else "local fallback"
+        settled = danger or stop or away or question or uncertain
+        if proposed and (proposed.urgent or proposed.intent == "urgent"):
+            details = proposed
+        elif proposed and not settled:
+            if grounded_visit(proposed, local_data, text):
                 details = proposed
             else:
                 details = local_data.model_copy(update={"intent": "unclear", "certainty": 0.25})
-            source = model_name
-        except (OpenAIError, ValueError, TimeoutError):
-            source = "local fallback"
     details.do_not_call = stop
     details.urgent = danger or details.urgent or details.intent == "urgent"
     if details.urgent:

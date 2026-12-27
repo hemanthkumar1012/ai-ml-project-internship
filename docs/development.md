@@ -8,8 +8,9 @@ The [Compose file](../compose.yaml) binds PostgreSQL to 127.0.0.1:55432 and Mong
 
 | Setting | Purpose |
 |---|---|
-| VISIT_MODEL | Use `local` for the recorded demo and test suite. A model identifier enables the optional ChatOpenAI path. |
-| OPENAI_API_KEY, OPENAI_BASE_URL | Credentials and optional compatible endpoint for hosted inference. Calls may incur charges. |
+| VISIT_MODEL | `local` needs no key and runs the recorded demo and tests. A name starting with `gemini`, such as `gemini-3.8-flash`, uses Gemini. Any other name uses ChatOpenAI. |
+| GOOGLE_API_KEY | Needed for Gemini. Create it in Google AI Studio. Keep it only in `.env`. |
+| OPENAI_API_KEY, OPENAI_BASE_URL | Credentials and optional compatible endpoint for the ChatOpenAI path. Calls may incur charges. |
 | DATABASE_URL, MONGO_URL | Dedicated mock stores only. |
 | LANGSMITH_API_KEY, LANGSMITH_ENDPOINT | Required to create and share new traces. Keep keys out of Git. |
 
@@ -37,9 +38,9 @@ The [calling agent](../backend/agents.py) checks the do-not-call flag before eac
 
 The [local extractor](../backend/extract.py) uses character n-grams, Naive Bayes and explicit rules. LangChain validates eight fields with Pydantic. The certainty values are routing heuristics. The ten [training pairs](../samples.jsonl) are examples for future training. The [53 conversation cases](../tests/conversation_cases.jsonl) are regression tests used while improving the parser, so they cannot establish accuracy on new customers.
 
-The optional chat model must return the same schema. The local path handles malformed responses. During testing, a small Qwen2.5 0.5B model incorrectly escalated a routine fault. Evaluate any replacement with synthetic inputs before use.
+With a chat model, LangChain requests structured output in the same schema. The model reads every reply and can raise an alarm, but it cannot cancel a safety rule or an opt-out. A booking is accepted only when the problem and landmark appear in the reply and the time matches the rule-based clock reader. [Provider errors](../backend/llm.py) fall back to the local path. During testing, a small Qwen2.5 0.5B model incorrectly escalated a routine fault. Evaluate any replacement with synthetic inputs before use.
 
-[FAQ retrieval](../backend/rag.py) ranks entries in the [bilingual price list](../backend/faq.json) by TF-IDF cosine similarity. A weak score, mismatched topic or unfamiliar qualifier triggers review. The agent can quote the inspection fee. It cannot infer a repair price or promise weekend availability.
+[FAQ retrieval](../backend/rag.py) ranks entries in the [bilingual price list](../backend/faq.json) by TF-IDF cosine similarity. The lookup is a LangChain retriever, so LangSmith shows which entry was used. A weak score, mismatched topic or unfamiliar qualifier triggers review. With a chat model, the model words the answer from that entry. If any number differs from the approved text, the approved text is used. The agent can quote the inspection fee and two fixed service prices. It cannot infer a repair price or promise weekend availability.
 
 ## Inspect the databases
 
@@ -56,7 +57,7 @@ A SQL commit and MongoDB write can fail independently. The [integration design](
 
 ## Capture traces and rebuild the replay
 
-The trace script publishes a Hindi confirmation followed by a competing reservation for Raj at 14:00. PostgreSQL rejects the second insert with SQLSTATE 23505. The script checks the failure and writes the public URLs to [links.json](../evidence/links.json). Review those links before sharing. Run the demo and replay exporter again after tracing.
+The trace script publishes a Hindi confirmation, then a failed run. In the failed run, the real calling and detail agents pass W4 to a deliberately faulty dispatcher that skips the availability check. Raj already has a visit at 14:00, so PostgreSQL rejects the insert with SQLSTATE 23505. The script checks the failure and writes the public URLs to [links.json](../evidence/links.json). Review those links before sharing. Run the demo and replay exporter again after tracing.
 
 The replay reads the Vite build in `dist/`. Rebuild it after changing React files. The neighborhood is illustrative. Moving vehicles do not signal dispatch approval. The [Three.js license](../frontend/THREE-LICENSE.txt) is bundled with the replay.
 

@@ -33,7 +33,7 @@ python -m venv .venv
 | Windows PowerShell | `.\.venv\Scripts\Activate.ps1` |
 | macOS or Linux | `source .venv/bin/activate` |
 
-**2. Install dependencies and start the databases.** The default model works without API keys.
+**2. Install dependencies and start the databases.** The default local model works without API keys.
 
 ```sh
 python -m pip install -r requirements.txt
@@ -48,6 +48,8 @@ docker compose -p visitdeskcheck up -d --wait
 python -m scripts.demo
 python -m uvicorn backend.server:app --host 127.0.0.1 --port 8765
 ```
+
+**4. Turn on Gemini (optional).** Copy `.env.example` to `.env`, add your `GOOGLE_API_KEY`, and restart FastAPI. LangChain then sends every customer reply to Gemini and gets back the same eight validated fields. Gemini also words the FAQ answers. Fixed rules keep the final say on danger, do-not-call requests and exact times. If Gemini fails, the call continues on local rules.
 
 Open [VisitDesk](http://127.0.0.1:8765) or the [API explorer](http://127.0.0.1:8765/docs). Stop the server with Ctrl+C. Run `docker compose -p visitdeskcheck down` to stop the databases.
 
@@ -68,9 +70,33 @@ flowchart TD
   H -->|Resume the same thread| I[Record resolution]
 ```
 
-**PostgreSQL** stores customers, technicians, visits, the waiting list, attempts, decisions and reservations. A transaction moves a booking and fills its old slot together. A unique key prevents two visits from taking the same technician and time. [Schema](backend/sql/schema.sql) · [Schedule query](backend/sql/schedule.sql)
+## Why two databases
 
-**MongoDB** keeps the transcript, extracted fields, decision and resolution in one document. The document ID matches the graph thread ID, so a reviewer can follow the entire call. [Example document](evidence/mongo.json)
+| Data | Stored in | Why it belongs there |
+|---|---|---|
+| Customers, technicians, visits, waiting list | PostgreSQL | These records refer to each other. Foreign keys stop a visit from pointing to a missing customer. |
+| Final schedule | PostgreSQL | Two calls can want the same slot. `PRIMARY KEY (technician, day, slot)` lets only one win, and a transaction frees the old slot and fills it from the waiting list together. |
+| Call responses | PostgreSQL | Each attempt is a small fixed row that is counted and joined to its visit. |
+| Transcripts | MongoDB | Each call has a different number of turns, and they are always read together. |
+| Extracted JSON | MongoDB | Many fields can be empty, and the format can grow without changing a table. |
+| Agent decision logs | MongoDB | The action, reason and resolution sit beside the transcript that led to them. |
+
+List tomorrow's schedule by technician ([schema](backend/sql/schema.sql)):
+
+```sql
+SET search_path TO repair_demo;
+SELECT technician, to_char(slot,'HH24:MI') AS slot, visit, status, day::text
+FROM schedule JOIN visits ON visits.id=schedule.visit
+WHERE day=(now() AT TIME ZONE 'Asia/Kolkata')::date+1
+ORDER BY technician,slot;
+```
+
+Find the cases sent to a human ([example document](evidence/mongo.json)):
+
+```js
+use repair_demo
+db.calls.find({human: true}, {visit: 1, action: 1, reason: 1})
+```
 
 ## Verify the submission
 
@@ -84,6 +110,8 @@ flowchart TD
 | Walkthrough | [Demo script](docs/demo-script.md) · [Code guide and 20 review questions](docs/EXPLAIN.md) |
 
 With the local databases running and the API stopped, run `python -m unittest -v`. The suite resets the mock records. Run `python -m scripts.demo` afterward to restore the example schedule.
+
+GitHub Actions runs the [same suite](.github/workflows/test.yml) with real PostgreSQL and MongoDB after every push. It uses the local model, and [scripted model replies](tests/test_model.py) check the Gemini path without a key.
 
 The suite includes 53 original replies, 24 additional conversations and 72 combinations of problems, landmarks and times. Browser speech depends on microphone access and installed voices. Testing verified typed input and simulated speech events. Real microphone accuracy and Hindi playback remain unverified.
 

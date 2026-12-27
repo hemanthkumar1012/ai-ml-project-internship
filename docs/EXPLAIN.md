@@ -47,9 +47,9 @@ The setup files stay at the repository root alongside the five items linked in t
 5. **Why release V03 but keep V04?** V03 explicitly withdraws availability. V04 gives an uncertain preference without cancelling the original time.
 6. **How does a review resume?** PostgreSQL stores the checkpoint. The same thread ID and a resume command return an operator decision from the interrupt.
 7. **Could a resumed node dial again?** No. The interrupt lives in its own node, separate from the database writes that record attempts.
-8. **Why use a model and rules?** The model handles varied wording. Rules protect high-priority cases such as danger and opt-outs. Neither guarantees perfect interpretation.
+8. **Why use a model and rules?** Gemini handles varied wording when a key is set. A small local classifier does this job without a key. Rules protect danger, opt-outs and exact times in both modes. Neither guarantees perfect interpretation.
 9. **What does certainty mean?** It is a routing heuristic. It has not been calibrated against real customer calls.
-10. **How does retrieval work?** Character n-grams represent each FAQ wording. Cosine similarity finds the closest entry. A threshold, topic check and vocabulary check restrict the answer. A refund question can mention the inspection fee without being answered by the price list.
+10. **How does retrieval work?** Character n-grams represent each FAQ wording. Cosine similarity finds the closest entry. A threshold, topic check and vocabulary check restrict the answer. With Gemini on, the model only words the approved entry, and a changed number is rejected. A refund question can mention the inspection fee without being answered by the price list.
 11. **Why avoid quoting ₹299 for a repair?** It covers inspection only. The FAQ does not specify total repair cost.
 12. **How is double booking prevented?** The primary key identifies a technician, day and slot. An additional constraint permits one visit reservation per day.
 13. **How did you test concurrency?** Two independent transactions competed for one slot. One won and the other retained its original time.

@@ -8,6 +8,7 @@ All inputs use synthetic appliance visits and the local model. The tests measure
 | [Original cases](../tests/conversation_cases.jsonl) | 53/53 | Extraction, policy and FAQ retrieval |
 | [Additional conversations](../tests/fresh_conversations.jsonl) | 24/24 | First run with LangGraph, PostgreSQL and MongoDB |
 | [Review examples](../tests/test_fresh.py) | 6/6 | Five reported failures and a combined visit and fee question |
+| [Model path](../tests/test_model.py) | 9/9 | Scripted model replies, invented fields, provider failure, changed prices and the new price list |
 | [Combinations](../tests/test_combinations.py) | 72/72 | Three problems × three landmarks × eight time expressions |
 
 The 24 replies and their expected outcomes were written before the fixes. The developer could see the examples while coding. The 72 combinations were constructed afterward. Both sets are reproducible regression tests. Neither is an independent customer evaluation.

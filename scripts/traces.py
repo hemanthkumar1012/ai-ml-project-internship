@@ -6,26 +6,47 @@ from uuid import uuid4
 
 import psycopg
 from langchain_core.tracers.langchain import wait_for_all_tracers
+from langgraph.graph import END, START, StateGraph
 from langsmith import Client, traceable, tracing_context
 
-from backend.agents import prepare
+from backend.agents import State, calling, detail, prepare
 from backend.config import tomorrow
 from backend.storage import database, setup
 from scripts.demo import cases, save, simulate
 
 
 @traceable(name="VisitDesk | Hindi confirmation")
-def confirm():
-    result = simulate(cases[8])
+def confirm(scenario):
+    result = simulate(scenario)
     assert result["action"] == "confirmed"
     return result
 
 
-@traceable(name="VisitDesk | Competing reservation")
-def conflict():
-    # The database itself rejects this write and rolls back the transaction.
+def careless_decision(state):
+    """A faulty dispatcher that skips the availability check. PostgreSQL must stop it."""
     with database() as db:
-        db.execute("INSERT INTO schedule VALUES ('Raj',%s,'14:00','W4')", (tomorrow(),))
+        db.execute(
+            "INSERT INTO schedule VALUES ('Raj',%s,%s,%s)",
+            (tomorrow(), state["details"]["slot"], state["visit"]),
+        )
+
+
+@traceable(name="VisitDesk | Double booking rejected")
+def conflict(scenario):
+    # Real calling and detail agents, followed by the faulty dispatcher.
+    graph = StateGraph(State)
+    graph.add_node("calling", calling)
+    graph.add_node("detail", detail)
+    graph.add_node("decision", careless_decision)
+    graph.add_edge(START, "calling")
+    graph.add_edge("calling", "detail")
+    graph.add_edge("detail", "decision")
+    graph.add_edge("decision", END)
+    graph.compile().invoke({**scenario, "thread": str(uuid4()), "retry": scenario["key"]})
+
+
+# Raj already has a 14:00 visit, and W4 asks for the same time.
+taken = {"visit": "W4", "key": "1", "text": "Fan not working, near Bank, 2 pm"}
 
 
 if __name__ == "__main__":
@@ -35,11 +56,11 @@ if __name__ == "__main__":
     prepare()
     client = Client()
     links = {}
-    for fn in [confirm, conflict]:
+    for fn, scenario in [(confirm, cases[8]), (conflict, taken)]:
         uid = uuid4()
         with tracing_context(enabled=True, project_name="VisitDesk-Mock", client=client):
             try:
-                fn(langsmith_extra={"run_id": uid})
+                fn(scenario, langsmith_extra={"run_id": uid})
             except psycopg.errors.UniqueViolation as exc:
                 assert fn == conflict and exc.diag.constraint_name == "schedule_pkey"
                 print("Real SQLSTATE", exc.sqlstate, exc.diag.constraint_name)

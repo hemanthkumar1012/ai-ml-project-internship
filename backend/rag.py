@@ -1,13 +1,17 @@
-"""Retrieve a bilingual policy and generate only from its approved answer field."""
+"""RAG over a bilingual FAQ and price list. No matching entry means a person answers."""
 
 import json
 import re
 
-from langchain_core.prompts import PromptTemplate
+from langchain_core.documents import Document
+from langchain_core.output_parsers import StrOutputParser
+from langchain_core.prompts import ChatPromptTemplate, PromptTemplate
+from langchain_core.retrievers import BaseRetriever
 from langchain_core.runnables import RunnableLambda
 from sklearn.feature_extraction.text import TfidfVectorizer
 
 from backend.config import BACKEND
+from backend.llm import ask, chat_model
 
 faq = json.loads((BACKEND / "faq.json").read_text(encoding="utf8"))
 examples = [(q, row) for row in faq for q in row["questions"]]
@@ -17,6 +21,10 @@ topics = {
     "P1": r"inspection|visit (fee|charge|ka)|जांच|जाँच|विजिट",
     "P2": r"cancel|रद्द|कैंसल",
     "H1": r"hours|slots|बजे|समय|स्लॉट|baje",
+    "S1": r"\bac\b|एसी",
+    "S2": r"wash|वॉशिंग",
+    "A1": r"appliances|उपकरण",
+    "T1": r"how long|कितनी देर",
 }
 
 
@@ -46,20 +54,64 @@ def retrieve(question):
     return row
 
 
+class FaqRetriever(BaseRetriever):
+    """Expose the lookup as a LangChain retriever, so LangSmith shows the source used."""
+
+    def _get_relevant_documents(self, query, *, run_manager):
+        row = retrieve(query)
+        if not row:
+            return []
+        fact = row["hi" if re.search("[ऀ-ॿ]", query) else "en"]
+        return [Document(page_content=fact, metadata={"id": row["id"]})]
+
+
+retriever = FaqRetriever()
+chat = chat_model()
+writer = (
+    ChatPromptTemplate.from_messages(
+        [
+            (
+                "system",
+                (
+                    "You answer a customer of an appliance repair service. Use only this approved "
+                    "fact: {fact} Reply in the language of the question, in at most two short "
+                    "sentences. Keep every price, time and condition. Add nothing else."
+                ),
+            ),
+            ("human", "{question}"),
+        ]
+    )
+    | chat
+    | StrOutputParser()
+    if chat
+    else None
+)
+
+
+def numbers(text):
+    return sorted(set(re.findall(r"\d+", text)))
+
+
+def write(question, fact):
+    """Let the model phrase the fact. Reject the wording if any number changed."""
+    text = ask(writer, {"fact": fact, "question": question}) if writer else None
+    return text.strip() if text and numbers(text) == numbers(fact) else fact
+
+
 def ground(question):
-    hindi = bool(re.search("[ऀ-ॿ]", question))
-    row = retrieve(question)
-    if not row:
+    found = retriever.invoke(question)
+    if not found:
         return {
             "action": "review",
             "source": "FAQ unavailable",
             "fact": (
                 "यह जानकारी उपलब्ध नहीं है। हमारी टीम मदद करेगी।"
-                if hindi
+                if re.search("[ऀ-ॿ]", question)
                 else "I don't have that information. A person will follow up."
             ),
         }
-    return {"action": "answered", "source": row["id"], "fact": row["hi" if hindi else "en"]}
+    fact = write(question, found[0].page_content)
+    return {"action": "answered", "source": found[0].metadata["id"], "fact": fact}
 
 
 template = PromptTemplate.from_template("{fact} [{source}]")
