@@ -79,7 +79,7 @@
     ],
     "calls": [
       {
-        "thread": "1865378e-3fec-4a5a-89fc-72bff236b8d9",
+        "thread": "2a670bf8-71f6-4c9f-94e6-a574a6db32d8",
         "visit": "V01",
         "action": "invalid",
         "reason": "Still invalid after one repeat. Hold slot for review.",
@@ -87,7 +87,7 @@
         "resolution": null
       },
       {
-        "thread": "d3fed6ee-4ff0-4b88-acd2-99cc9e3b6e31",
+        "thread": "bfe0ac02-526b-4505-866b-d3071208c63b",
         "visit": "V02",
         "action": "pending",
         "reason": "No answer after retry. Hold slot for review.",
@@ -95,7 +95,7 @@
         "resolution": null
       },
       {
-        "thread": "c5635cbd-d50b-4d7b-b610-d5232d6ba112",
+        "thread": "46dd8d69-5b39-4fb2-ab89-30b464075b4f",
         "visit": "V03",
         "action": "away",
         "reason": "Released the slot. Assigned W1. Contact a person to reschedule.",
@@ -103,7 +103,7 @@
         "resolution": null
       },
       {
-        "thread": "c4a9ae3a-a9d0-41eb-a916-1ab15eaf9f0c",
+        "thread": "24ca203a-8858-4cee-873e-217339acf07b",
         "visit": "V04",
         "action": "review",
         "reason": "Details unclear. Keep the original reservation until clarified.",
@@ -111,7 +111,7 @@
         "resolution": null
       },
       {
-        "thread": "060448ee-f90b-4c17-a53d-1db44464b308",
+        "thread": "e2dd3723-7892-48d8-8edb-3f8ffce19a64",
         "visit": "V05",
         "action": "review",
         "reason": "Slot full. Kept original booking. Available: 16:00",
@@ -119,7 +119,7 @@
         "resolution": null
       },
       {
-        "thread": "012fe04b-6362-4e58-9599-5738c0336672",
+        "thread": "470437d6-1c3d-47bf-ab6a-976f4fdf5150",
         "visit": "V06",
         "action": "urgent",
         "reason": "Stop using the appliance. Switch off and unplug only if safe. If there is smoke or fire, get out, stay out and call emergency services.",
@@ -127,7 +127,7 @@
         "resolution": null
       },
       {
-        "thread": "9be3f0c4-16ad-46d9-8bd2-b176512aaa1b",
+        "thread": "1baae189-f456-4746-87f5-a2440e5a1951",
         "visit": "V07",
         "action": "review",
         "reason": "I don't have that information. A person will follow up. [FAQ unavailable]",
@@ -135,7 +135,7 @@
         "resolution": null
       },
       {
-        "thread": "00a97b23-7902-4e68-9c21-4e1bf902e615",
+        "thread": "912f4a6d-4b92-44b6-8064-ef8d3d58ddfd",
         "visit": "V08",
         "action": "opt_out",
         "reason": "No more calls. Retain booking for human review.",
@@ -143,7 +143,7 @@
         "resolution": null
       },
       {
-        "thread": "ba01c3ab-508d-4b52-a955-81f0b097d29e",
+        "thread": "6048a759-9d7a-4c01-8a9c-6741b4f88141",
         "visit": "V09",
         "action": "confirmed",
         "reason": "The original time matches.",
@@ -151,7 +151,7 @@
         "resolution": null
       },
       {
-        "thread": "8eaedcc5-4a31-41ac-bd32-d2bbda4d4833",
+        "thread": "69e159df-bef1-46cd-bf12-222f246aabc1",
         "visit": "V10",
         "action": "cancelled",
         "reason": "Released the slot. Assigned W2.",
@@ -161,49 +161,49 @@
     ],
     "queue": [
       {
-        "thread": "012fe04b-6362-4e58-9599-5738c0336672",
+        "thread": "470437d6-1c3d-47bf-ab6a-976f4fdf5150",
         "visit": "V06",
         "action": "urgent",
         "reason": "Stop using the appliance. Switch off and unplug only if safe. If there is smoke or fire, get out, stay out and call emergency services."
       },
       {
-        "thread": "1865378e-3fec-4a5a-89fc-72bff236b8d9",
+        "thread": "2a670bf8-71f6-4c9f-94e6-a574a6db32d8",
         "visit": "V01",
         "action": "invalid",
         "reason": "Still invalid after one repeat. Hold slot for review."
       },
       {
-        "thread": "d3fed6ee-4ff0-4b88-acd2-99cc9e3b6e31",
+        "thread": "bfe0ac02-526b-4505-866b-d3071208c63b",
         "visit": "V02",
         "action": "pending",
         "reason": "No answer after retry. Hold slot for review."
       },
       {
-        "thread": "c5635cbd-d50b-4d7b-b610-d5232d6ba112",
+        "thread": "46dd8d69-5b39-4fb2-ab89-30b464075b4f",
         "visit": "V03",
         "action": "away",
         "reason": "Released the slot. Assigned W1. Contact a person to reschedule."
       },
       {
-        "thread": "c4a9ae3a-a9d0-41eb-a916-1ab15eaf9f0c",
+        "thread": "24ca203a-8858-4cee-873e-217339acf07b",
         "visit": "V04",
         "action": "review",
         "reason": "Details unclear. Keep the original reservation until clarified."
       },
       {
-        "thread": "060448ee-f90b-4c17-a53d-1db44464b308",
+        "thread": "e2dd3723-7892-48d8-8edb-3f8ffce19a64",
         "visit": "V05",
         "action": "review",
         "reason": "Slot full. Kept original booking. Available: 16:00"
       },
       {
-        "thread": "9be3f0c4-16ad-46d9-8bd2-b176512aaa1b",
+        "thread": "1baae189-f456-4746-87f5-a2440e5a1951",
         "visit": "V07",
         "action": "review",
         "reason": "I don't have that information. A person will follow up. [FAQ unavailable]"
       },
       {
-        "thread": "00a97b23-7902-4e68-9c21-4e1bf902e615",
+        "thread": "912f4a6d-4b92-44b6-8064-ef8d3d58ddfd",
         "visit": "V08",
         "action": "opt_out",
         "reason": "No more calls. Retain booking for human review."
@@ -212,84 +212,84 @@
     "attempts": [
       {
         "visit": "V01",
-        "thread": "1865378e-3fec-4a5a-89fc-72bff236b8d9",
+        "thread": "2a670bf8-71f6-4c9f-94e6-a574a6db32d8",
         "attempt": 1,
         "keypad": "7",
         "reply": ""
       },
       {
         "visit": "V01",
-        "thread": "1865378e-3fec-4a5a-89fc-72bff236b8d9",
+        "thread": "2a670bf8-71f6-4c9f-94e6-a574a6db32d8",
         "attempt": 2,
         "keypad": "7",
         "reply": ""
       },
       {
         "visit": "V02",
-        "thread": "d3fed6ee-4ff0-4b88-acd2-99cc9e3b6e31",
+        "thread": "bfe0ac02-526b-4505-866b-d3071208c63b",
         "attempt": 1,
         "keypad": "",
         "reply": ""
       },
       {
         "visit": "V02",
-        "thread": "d3fed6ee-4ff0-4b88-acd2-99cc9e3b6e31",
+        "thread": "bfe0ac02-526b-4505-866b-d3071208c63b",
         "attempt": 2,
         "keypad": "",
         "reply": ""
       },
       {
         "visit": "V03",
-        "thread": "c5635cbd-d50b-4d7b-b610-d5232d6ba112",
+        "thread": "46dd8d69-5b39-4fb2-ab89-30b464075b4f",
         "attempt": 1,
         "keypad": "1",
         "reply": "Actually, I will not be home"
       },
       {
         "visit": "V04",
-        "thread": "c4a9ae3a-a9d0-41eb-a916-1ab15eaf9f0c",
+        "thread": "24ca203a-8858-4cee-873e-217339acf07b",
         "attempt": 1,
         "keypad": "1",
         "reply": "Come sometime after lunch, maybe"
       },
       {
         "visit": "V05",
-        "thread": "060448ee-f90b-4c17-a53d-1db44464b308",
+        "thread": "e2dd3723-7892-48d8-8edb-3f8ffce19a64",
         "attempt": 1,
         "keypad": "3",
         "reply": "AC noisy, near Central Park, 9 am"
       },
       {
         "visit": "V06",
-        "thread": "012fe04b-6362-4e58-9599-5738c0336672",
+        "thread": "470437d6-1c3d-47bf-ab6a-976f4fdf5150",
         "attempt": 1,
         "keypad": "1",
         "reply": "There is a burning smell from the appliance"
       },
       {
         "visit": "V07",
-        "thread": "9be3f0c4-16ad-46d9-8bd2-b176512aaa1b",
+        "thread": "1baae189-f456-4746-87f5-a2440e5a1951",
         "attempt": 1,
         "keypad": "1",
         "reply": "How much will the repair cost?"
       },
       {
         "visit": "V08",
-        "thread": "00a97b23-7902-4e68-9c21-4e1bf902e615",
+        "thread": "912f4a6d-4b92-44b6-8064-ef8d3d58ddfd",
         "attempt": 1,
         "keypad": "1",
         "reply": "Do not call me again"
       },
       {
         "visit": "V09",
-        "thread": "ba01c3ab-508d-4b52-a955-81f0b097d29e",
+        "thread": "6048a759-9d7a-4c01-8a9c-6741b4f88141",
         "attempt": 1,
         "keypad": "1",
         "reply": "फ्रिज खराब है, मंदिर के पास, दोपहर 2 बजे"
       },
       {
         "visit": "V10",
-        "thread": "8eaedcc5-4a31-41ac-bd32-d2bbda4d4833",
+        "thread": "69e159df-bef1-46cd-bf12-222f246aabc1",
         "attempt": 1,
         "keypad": "2",
         "reply": ""
@@ -301,7 +301,7 @@
   },
   "results": [
     {
-      "thread": "1865378e-3fec-4a5a-89fc-72bff236b8d9",
+      "thread": "2a670bf8-71f6-4c9f-94e6-a574a6db32d8",
       "visit": "V01",
       "key": "7",
       "retry": "7",
@@ -322,7 +322,7 @@
       "paused": true
     },
     {
-      "thread": "d3fed6ee-4ff0-4b88-acd2-99cc9e3b6e31",
+      "thread": "bfe0ac02-526b-4505-866b-d3071208c63b",
       "visit": "V02",
       "key": "",
       "retry": "",
@@ -343,7 +343,7 @@
       "paused": true
     },
     {
-      "thread": "c5635cbd-d50b-4d7b-b610-d5232d6ba112",
+      "thread": "46dd8d69-5b39-4fb2-ab89-30b464075b4f",
       "visit": "V03",
       "key": "1",
       "retry": "1",
@@ -374,7 +374,7 @@
       "paused": true
     },
     {
-      "thread": "c4a9ae3a-a9d0-41eb-a916-1ab15eaf9f0c",
+      "thread": "24ca203a-8858-4cee-873e-217339acf07b",
       "visit": "V04",
       "key": "1",
       "retry": "1",
@@ -389,7 +389,7 @@
       "attempt": 1,
       "details": {
         "intent": "unclear",
-        "problem": null,
+        "problem": "Come sometime after lunch",
         "landmark": "maybe",
         "slot": null,
         "certainty": 0.25,
@@ -404,7 +404,7 @@
       "paused": true
     },
     {
-      "thread": "060448ee-f90b-4c17-a53d-1db44464b308",
+      "thread": "e2dd3723-7892-48d8-8edb-3f8ffce19a64",
       "visit": "V05",
       "key": "3",
       "retry": "3",
@@ -437,7 +437,7 @@
       "paused": true
     },
     {
-      "thread": "012fe04b-6362-4e58-9599-5738c0336672",
+      "thread": "470437d6-1c3d-47bf-ab6a-976f4fdf5150",
       "visit": "V06",
       "key": "1",
       "retry": "1",
@@ -467,7 +467,7 @@
       "paused": true
     },
     {
-      "thread": "9be3f0c4-16ad-46d9-8bd2-b176512aaa1b",
+      "thread": "1baae189-f456-4746-87f5-a2440e5a1951",
       "visit": "V07",
       "key": "1",
       "retry": "1",
@@ -497,7 +497,7 @@
       "paused": true
     },
     {
-      "thread": "00a97b23-7902-4e68-9c21-4e1bf902e615",
+      "thread": "912f4a6d-4b92-44b6-8064-ef8d3d58ddfd",
       "visit": "V08",
       "key": "1",
       "retry": "1",
@@ -527,7 +527,7 @@
       "paused": true
     },
     {
-      "thread": "ba01c3ab-508d-4b52-a955-81f0b097d29e",
+      "thread": "6048a759-9d7a-4c01-8a9c-6741b4f88141",
       "visit": "V09",
       "key": "1",
       "retry": "1",
@@ -558,7 +558,7 @@
       "paused": false
     },
     {
-      "thread": "8eaedcc5-4a31-41ac-bd32-d2bbda4d4833",
+      "thread": "69e159df-bef1-46cd-bf12-222f246aabc1",
       "visit": "V10",
       "key": "2",
       "retry": "2",

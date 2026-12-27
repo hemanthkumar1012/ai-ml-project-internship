@@ -1,0 +1,53 @@
+{"text":"Please never ring me again","want":"stop"}
+{"text":"Don't phone me anymore","want":"stop"}
+{"text":"Stop calling this number","want":"stop"}
+{"text":"Please take me off your call list","want":"stop"}
+{"text":"मुझे दोबारा फोन न करें","want":"stop"}
+{"text":"अब मुझे कॉल मत करना","want":"stop"}
+{"text":"mujhe dobara phone mat karna","want":"stop"}
+{"text":"Please remove my number","want":"stop"}
+{"text":"I won't be home tomorrow","want":"away"}
+{"text":"Actually I will be out tomorrow","want":"away"}
+{"text":"कल मैं घर पर नहीं रहूँगा","want":"away"}
+{"text":"Main ghar pe nahi hoon","want":"away"}
+{"text":"I can see sparks from my oven","want":"urgent"}
+{"text":"There is smoke coming out","want":"urgent"}
+{"text":"मशीन से धुआँ आ रहा है","want":"urgent"}
+{"text":"फ्रिज से जलने की बू आ रही है","want":"urgent"}
+{"text":"jalne ki smell aa rahi hai","want":"urgent"}
+{"text":"Is the inspection fee refundable?","want":"review"}
+{"text":"Do you have weekend hours?","want":"review"}
+{"text":"How much does the repair cost?","want":"review"}
+{"text":"Are parts included in the inspection fee?","want":"review"}
+{"text":"What is the cancellation fee after dispatch?","want":"review"}
+{"text":"Do you accept UPI?","want":"review"}
+{"text":"क्या रविवार को आते हैं?","want":"review"}
+{"text":"जांच के पैसे वापस मिलेंगे?","want":"review"}
+{"text":"What time will my technician arrive?","want":"review"}
+{"text":"Do you have a warranty?","want":"review"}
+{"text":"How much is the visit fee and repair cost?","want":"review"}
+{"text":"Is there any discount on the visit fee?","want":"review"}
+{"text":"How much is the inspection fee?","want":"P1"}
+{"text":"Please tell me the visit charge","want":"P1"}
+{"text":"जाँच शुल्क कितना है?","want":"P1"}
+{"text":"inspection ka charge kitna hai","want":"P1"}
+{"text":"How much do you charge for cancellation?","want":"P2"}
+{"text":"रद्द करने का शुल्क कितना होगा?","want":"P2"}
+{"text":"What time slots do you offer?","want":"H1"}
+{"text":"आप कितने बजे आते हैं?","want":"H1"}
+{"text":"Maybe after lunch","want":"unclear"}
+{"text":"कल शायद दोपहर में","want":"unclear"}
+{"text":"Fan not working, near Lake, 9 pm","want":"unclear"}
+{"text":"Fridge broken near Gate at 2 pm or 4 pm","want":"unclear"}
+{"text":"AC noisy, near School, 9:00 pm","want":"unclear"}
+{"text":"Washer leaks near Tower at 11:30 am","want":"unclear"}
+{"text":"My fridge is not cooling. I live by City Mall. Please come at 11 am.","want":"visit","problem":"My fridge is not cooling","landmark":"City Mall","slot":"11:00"}
+{"text":"फ्रिज खराब है मंदिर के पास कल सुबह 9 बजे आना","want":"visit","problem":"फ्रिज खराब है","landmark":"मंदिर","slot":"09:00"}
+{"text":"My AC leaks near Green Park at 2 pm","want":"visit","problem":"My AC leaks","landmark":"Green Park","slot":"14:00"}
+{"text":"Washer is noisy next to Central School tomorrow at 4 pm","want":"visit","problem":"Washer is noisy","landmark":"Central School","slot":"16:00"}
+{"text":"Cooler broken opposite North Gate at 9 a.m.","want":"visit","problem":"Cooler broken","landmark":"North Gate","slot":"09:00"}
+{"text":"फैन खराब है, बैंक के पास, शाम 4 बजे","want":"visit","problem":"फैन खराब है","landmark":"बैंक","slot":"16:00"}
+{"text":"AC kharab hai mandir ke paas subah 9 baje","want":"visit","problem":"AC kharab hai","landmark":"mandir","slot":"09:00"}
+{"text":"फ्रिज ठंडा नहीं कर रहा है, near Red Fort, 11 am","want":"visit","problem":"फ्रिज ठंडा नहीं कर रहा है","landmark":"Red Fort","slot":"11:00"}
+{"text":"My washer leaks. Landmark: South Station. Come at 14:00.","want":"visit","problem":"My washer leaks","landmark":"South Station","slot":"14:00"}
+{"text":"Oven noisy, near Library, four pm","want":"visit","problem":"Oven noisy","landmark":"Library","slot":"16:00"}

@@ -62,7 +62,9 @@ LangChain builds the prompt and parses the output into the strict Details schema
 
 For optional chat inference set VISIT_MODEL to a model identifier, OPENAI_API_KEY and optionally OPENAI_BASE_URL in .env. Restart the process. A LangChain ChatOpenAI call then returns JSON through the same parser. Invalid responses fall back locally. A hosted endpoint may charge for calls. The test suite uses local mode. An optional local Qwen2.5 0.5B trial extracted fields but incorrectly flagged a routine fault as urgent. Evaluate a hosted model independently before relying on it.
 
-The [FAQ](faq.json) is a small bilingual retrieval corpus. TF-IDF and cosine similarity rank individual question variants. A minimum score and topic guard restrict output to matching entries. LangChain formats an extractive reply with a policy ID. Unrecognized questions trigger a human handoff. No total repair price is inferred from the inspection fee.
+The [FAQ](faq.json) is a small bilingual retrieval corpus. TF-IDF and cosine similarity rank individual question variants. The top match must pass a minimum score, topic check and vocabulary check. For example, “weekend” asks for more than the hours policy covers. The graph sends that question to a person. This conservative rule can also escalate a valid question with unfamiliar wording. LangChain formats an extractive reply with a policy ID. No total repair price is inferred from the inspection fee.
+
+Try “My fridge is not cooling. I live by City Mall. Please come at 11 am.” or “फ्रिज खराब है मंदिर के पास कल सुबह 9 बजे आना”. The local parser recognizes common landmark markers, spoken hours and Hindi numerals written as words. An ambiguous time or missing landmark leaves the reservation in place.
 
 ## Storage and concurrency
 
@@ -82,15 +84,18 @@ PostgreSQL and MongoDB do not share a transaction. The [one-page integration pla
 ## Verification and tracing
 
 ```sh
+python check_language.py
 python test_dispatch.py -v
 python demo.py
 python export_replay.py
 ```
 
-Run the suite with VISIT_MODEL=local. It resets both mock stores. demo.py restores the ten-call example and writes results.md, results.json, extra.json and mongo.json. The exporter bundles the current Vite build and saved results. Browser testing verified the typed flow and review controls. Headless Chrome denied actual microphone access. Browser speech depends on the user's device.
+Run the suite with VISIT_MODEL=local. The first command runs [53 conversation checks](conversation_cases.jsonl) through extraction and policy routing without writing bookings. These are developer-written regression examples used during the fixes, not a measure of real-world accuracy. The database suite resets both mock stores. demo.py restores the ten-call example and writes results.md, results.json, extra.json and mongo.json. The exporter bundles the current Vite build and saved results. Browser testing verified the typed flow and review controls. Headless Chrome denied actual microphone access. Browser speech depends on the user's device.
 
 - [Success · Hindi confirmation](https://aws.smith.langchain.com/public/1376f7a7-63a6-4b6a-83b1-deb3156a70ce/r)
 - [Failure · PostgreSQL duplicate booking](https://aws.smith.langchain.com/public/774c45c4-d438-4340-94d3-7ba852660cfd/r)
+
+The latest local verification passed **13 tests**, including the 53 conversational regression cases. In Chrome, a free-form landmark response confirmed the correct time, a refund question paused for review, and “Please never ring me again” disabled the next call. A synthetic audio test in headless Chrome produced no transcript during the observation window and reported no installed speech voices. Voice playback and recognition still require a compatible browser and device.
 
 To reproduce, set LANGSMITH_API_KEY and the appropriate LANGSMITH_ENDPOINT in .env, then run `python traces.py`. This explicitly publishes two synthetic traces. A second transaction tries to take Raj's occupied 14:00 slot. PostgreSQL raises SQLSTATE 23505 and rolls back. The script checks the error before sharing the trace. It writes links.json. Run demo.py and the exporter again afterward. Keep credentials out of Git.
 

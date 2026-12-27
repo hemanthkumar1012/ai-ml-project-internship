@@ -10,6 +10,7 @@ from extract import extract, Details
 from rag import faq,answer
 from test_api import check_api
 from test_claim import race
+from check_language import check
 
 
 class TestDispatch(unittest.TestCase):
@@ -22,6 +23,26 @@ class TestDispatch(unittest.TestCase):
 
     def test_rubric(self):
         run_cases()
+
+    def test_conversational_variants(self):
+        self.assertTrue(check())
+
+    def test_paraphrases_through_graph(self):
+        first = call("V01", "1", "Please never ring me again")
+        self.assertEqual(first["action"], "opt_out")
+        self.assertTrue(first["paused"])
+        self.assertEqual(call("V01","1","Call later")["action"], "blocked")
+        self.assertEqual(len(snapshot()["attempts"]), 1)
+        for phrase in ("Do you have weekend hours?", "Is the inspection fee refundable?"):
+            r = call("V02", "1", phrase)
+            self.assertEqual(r["action"], "review")
+            self.assertTrue(r["paused"])
+            self.assertNotIn("299", r["reason"])
+        hindi = call("V03","1","फ्रिज खराब है मंदिर के पास कल सुबह 9 बजे आना")
+        self.assertEqual(hindi["action"], "confirmed")
+        english = call("V04","1","My fridge is not cooling. I live by City Mall. Please come at 11 am.")
+        self.assertEqual(english["action"], "confirmed")
+        self.assertEqual(english["details"]["landmark"], "City Mall")
 
     def test_competing_transactions(self):
         race()

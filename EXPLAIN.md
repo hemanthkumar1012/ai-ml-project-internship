@@ -29,6 +29,7 @@
 | test_claim.py | Two independent database connections cross a barrier and compete for one opening. |
 | test_api.py | HTTP validation, successful retry, checkpoint resume after restart and duplicate-resolution rejection. |
 | test_dispatch.py | Runs the full database, policy, suppression and extraction checks. |
+| check_language.py, conversation_cases.jsonl | Run 53 written examples against the actual extraction and decision functions. Compare each action or FAQ source and any expected fields to the labels. |
 | traces.py, links.json | Generate and locate one success and one actual SQL exception trace. |
 | results.md, results.json, extra.json | Human-readable outcomes, complete saved run and independent extra replays. |
 | samples.jsonl, mongo.json | Ten labelled training pairs and an actual saved urgent-case document. |
@@ -57,7 +58,7 @@
 7. **Could a resumed node dial again?** No. The interrupt lives in its own node, separate from the database writes that record attempts.
 8. **Why use a model and rules?** The model handles varied wording. Rules protect high-priority cases such as danger and opt-outs. Neither guarantees perfect interpretation.
 9. **What does certainty mean?** It is a routing heuristic. It has not been calibrated against real customer calls.
-10. **How does retrieval work?** Character n-grams represent each FAQ wording. Cosine similarity finds the closest entry. A threshold and topic check restrict the answer.
+10. **How does retrieval work?** Character n-grams represent each FAQ wording. Cosine similarity finds the closest entry. A threshold, topic check and vocabulary check restrict the answer. A refund question can mention the inspection fee without being answered by the price list.
 11. **Why avoid quoting ₹299 for a repair?** It covers inspection only. The FAQ does not specify total repair cost.
 12. **How is double booking prevented?** The primary key identifies a technician, day and slot. An additional constraint permits one visit reservation per day.
 13. **How did you test concurrency?** Two independent transactions competed for one slot. One won and the other retained its original time.
