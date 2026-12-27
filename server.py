@@ -14,9 +14,19 @@ class Console(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/":
             self.respond((ROOT / "index.html").read_text(encoding="utf8"), "text/html")
+        elif self.path in ("/district.js", "/three.min.js", "/desk.js", "/desk.css"):
+            self.respond((ROOT / self.path[1:]).read_text(encoding="utf8"),
+                         "text/css" if self.path.endswith("css") else "text/javascript")
+        elif self.path in ("/integration.pdf", "/demo.mp4"):
+            path = ROOT / self.path[1:]
+            self.send_response(200)
+            self.send_header("Content-Type", "application/pdf" if path.suffix == ".pdf" else "video/mp4")
+            self.send_header("Content-Length", str(path.stat().st_size))
+            self.end_headers()
+            self.wfile.write(path.read_bytes())
         elif self.path == "/data":
             data = json.loads((ROOT / "results.json").read_text(encoding="utf8"))
-            for name in ("schema.sql", "schedule.sql", "samples.jsonl"):
+            for name in ("schema.sql", "schedule.sql", "samples.jsonl", "faq.json"):
                 data[name] = (ROOT / name).read_text(encoding="utf8")
             self.respond(json.dumps(data))
         else:

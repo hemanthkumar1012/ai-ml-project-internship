@@ -88,11 +88,12 @@ def local_model(prompt):
     """Small local intent model plus a constrained bilingual field parser."""
     t = prompt.messages[-1].content.strip()
     kind = override(t) or classifier.predict(features.transform([t]))[0]
-    slot = None
+    matches = []
     for hour, suffix, value in [(9, "am", "09:00"), (11, "am", "11:00"),
                                 (2, "pm", "14:00"), (4, "pm", "16:00")]:
         if re.search(rf"(?<!\d)0?{hour}(:00)?\s*({suffix}\b|बजे)|(?<!\d){value}(?!\d)", t, re.I):
-            slot = value
+            matches.append(value)
+    slot = matches[0] if len(matches) == 1 else None
     parts = [p.strip(" .") for p in re.split(r"[,،;]|\s+(?=near\s)", t, flags=re.I) if p.strip()]
     landmark = re.sub(r"^near\s+| के पास$", "", parts[1], flags=re.I) if len(parts) >= 3 else None
     problem = parts[0] if kind in ("visit", "urgent", "unclear") and parts[0] else None
@@ -154,7 +155,7 @@ def decision(s):
     v = s["visit"]
     old = next((p for p, x in occupied.items() if x == v), None)
     d = s.get("details", {})
-    intent = override(s["text"]) or d.get("intent")
+    intent = (override(s["text"]) or d.get("intent")) if s["key"] in ("1", "3") else None
     extra = {}
 
     def result(action, reason):
@@ -189,6 +190,8 @@ def decision(s):
         return result("review", "Availability changed. Hold dispatch until a person confirms.")
     if intent != "visit" or not all(d.get(k) for k in ("problem", "landmark", "slot")):
         return result("review", "Missing or ambiguous details. Ask a person to clarify.")
+    if old.endswith(d["slot"]) and s["key"] == "3":
+        return result("review", "Requested time matches the current booking. Clarify the new time.")
     if old.endswith(d["slot"]) and s["key"] == "1":
         extra["place"] = old
         return result("confirmed", "Original slot matches the requested time.")

@@ -2,6 +2,12 @@
 
 **V. Hemanth Kumar** · Shramii AI/ML internship assignment
 
+![Interactive district and safety handoff](overview.png)
+
+**Try the [3D replay](https://github.com/hemanthkumar1012/ai-ml-project-internship/raw/refs/heads/main/VisitDesk.html)**. Download and open VisitDesk.html in a browser. It includes the dashboard, saved scenarios and evidence in one file. Drag to rotate the neighborhood, select V06 to inspect an urgent handoff, then replay V09 to see Hindi extraction. Use the live Python server below to edit replies.
+
+The map is illustrative. Moving cars are decorative and unrelated to dispatch approval. Controls include zoom, pause and reset. Browsers without WebGL display a selectable visit list. Three.js is included under its [MIT license](THREE-LICENSE.txt).
+
 A repair service has ten appointments tomorrow, three technicians and four waiting customers. VisitDesk simulates the phone menu in text, extracts bilingual details, and distinguishes a reserved slot from a visit that is safe to dispatch. All records are synthetic.
 
 [Three-minute narrated demo](demo.mp4) · [Integration design, one page](integration.pdf) · [Database and call results](results.json) · [Ten JSONL examples](samples.jsonl)
@@ -20,6 +26,7 @@ Use Python 3.12. Create a virtual environment with `python -m venv .venv`. Activ
 ```sh
 python -m pip install -r requirements.txt
 python demo.py --test
+python -m unittest -v test_dispatch
 python demo.py
 python demo.py --call 1 3 "Fan broken, near Metro, 4 pm"
 python server.py
@@ -38,6 +45,12 @@ python server.py
 ```
 
 Stop the console, then run `docker compose down`. Alternatively set DATABASE_URL and MONGO_URL to existing local PostgreSQL and MongoDB instances. Defaults are in [storage.py](storage.py). The console reads results.json on refresh. The database-free batch writes preview.json separately.
+
+### Review workflow
+
+Use **Call log → Human queue** to isolate the six escalations. Under **Evidence**, select PostgreSQL for the collision test, MongoDB for the urgent document, or Training data to inspect extraction pairs. The simulator includes two extra presets for a supported inspection price and a successful move. Run `python export_replay.py` after changing the interface or mock results to refresh the standalone file.
+
+The regression suite also checks duplicate cancellation, an empty queue, cancelling all ten visits, Hindi safety and opt-out handling, stale text on silence, two proposed times, and a request for the original time.
 
 ## Agent flow
 
